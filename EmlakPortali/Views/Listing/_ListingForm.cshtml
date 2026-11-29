@@ -1,0 +1,95 @@
+@model ListingModel
+@* İlan Ekle ve İlan Düzenle sayfalarının ortak form alanları *@
+
+<div class="form-group">
+    <label asp-for="Title"></label>
+    <input asp-for="Title" class="form-control" placeholder="Örn: Deniz manzaralı 3+1 daire" />
+    <span class="text-danger" asp-validation-for="Title"></span>
+</div>
+
+<div class="form-row">
+    <div class="form-group col-md-4">
+        <label asp-for="ListingType"></label>
+        <select asp-for="ListingType" class="form-control">
+            <option>Satılık</option>
+            <option>Kiralık</option>
+        </select>
+        <span class="text-danger" asp-validation-for="ListingType"></span>
+    </div>
+    <div class="form-group col-md-4">
+        <label asp-for="CategoryId"></label>
+        <select asp-for="CategoryId" class="form-control" asp-items="@ViewBag.Categories">
+            <option value="">Seçiniz</option>
+        </select>
+        <span class="text-danger" asp-validation-for="CategoryId"></span>
+    </div>
+    <div class="form-group col-md-4">
+        <label asp-for="Price"></label>
+        <input asp-for="Price" type="number" min="1" step="1" class="form-control" />
+        <span class="text-danger" asp-validation-for="Price"></span>
+    </div>
+</div>
+
+<div class="form-row">
+    <div class="form-group col-md-6">
+        <label asp-for="CityId"></label>
+        <select asp-for="CityId" class="form-control" asp-items="@ViewBag.Cities">
+            <option value="">Seçiniz</option>
+        </select>
+        <span class="text-danger" asp-validation-for="CityId"></span>
+    </div>
+    <div class="form-group col-md-6">
+        <label asp-for="District"></label>
+        <input asp-for="District" class="form-control" placeholder="Örn: Kadıköy / Moda" />
+        <span class="text-danger" asp-validation-for="District"></span>
+    </div>
+</div>
+
+<div class="form-row">
+    <div class="form-group col-md-3">
+        <label asp-for="SquareMeter"></label>
+        <input asp-for="SquareMeter" type="number" min="1" class="form-control" />
+        <span class="text-danger" asp-validation-for="SquareMeter"></span>
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="RoomCount"></label>
+        <input asp-for="RoomCount" class="form-control" placeholder="Örn: 3+1" />
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="Floor"></label>
+        <input asp-for="Floor" type="number" class="form-control" />
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="BuildingAge"></label>
+        <input asp-for="BuildingAge" type="number" min="0" class="form-control" />
+        <span class="text-danger" asp-validation-for="BuildingAge"></span>
+    </div>
+</div>
+
+<div class="form-group">
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+    <span class="text-danger" asp-validation-for="Description"></span>
+</div>
+
+<div class="form-group">
+    <label asp-for="PhotoFile"></label>
+    @if (!string.IsNullOrEmpty(Model?.PhotoUrl))
+    {
+        <div class="mb-2"><img src="~/listingPhotos/@Model.PhotoUrl" class="img-thumbnail" style="max-height:150px" alt="" /></div>
+    }
+    <input asp-for="PhotoFile" class="form-control-file" accept="image/*" />
+    <span class="text-danger" asp-validation-for="PhotoFile"></span>
+</div>
+
+@if (User.IsInRole("Admin"))
+{
+    <div class="form-group form-check">
+        <input asp-for="IsActive" class="form-check-input" />
+        <label class="form-check-label" asp-for="IsActive">Yayında (onaylı)</label>
+    </div>
+}
+else
+{
+    <div class="alert alert-info small"><i class="fas fa-info-circle"></i> İlanınız yönetici onayından sonra yayınlanacaktır.</div>
+}

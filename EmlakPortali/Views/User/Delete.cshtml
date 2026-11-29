@@ -1,0 +1,20 @@
+@model UserModel
+@{
+    ViewData["Title"] = "Kullanıcı Sil";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header"><h3 class="h5 mb-0 text-danger">Kullanıcı Sil</h3></div>
+            <div class="card-body">
+                <form method="post" asp-action="Delete">
+                    <div class="alert alert-danger"><b>@Model.FullName</b> adlı üye silinecektir, onaylıyor musunuz?</div>
+                    <input asp-for="Id" type="hidden" />
+                    <input type="submit" value="Evet, Sil" class="btn btn-outline-danger" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

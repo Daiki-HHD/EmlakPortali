@@ -1,0 +1,23 @@
+@model ListingModel
+@{
+    ViewData["Title"] = "İlan Düzenle";
+}
+
+<div class="row">
+    <div class="col-lg-9">
+        <div class="card shadow">
+            <div class="card-header"><h3 class="h5 mb-0 text-primary">İlan Düzenle</h3></div>
+            <div class="card-body">
+                <form asp-action="Update" method="post" enctype="multipart/form-data">
+                    <input asp-for="Id" type="hidden" />
+                    <partial name="_ListingForm" model="Model" />
+                    <input type="submit" value="Kaydet" class="btn btn-outline-primary" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

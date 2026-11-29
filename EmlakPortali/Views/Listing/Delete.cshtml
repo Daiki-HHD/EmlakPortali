@@ -1,0 +1,21 @@
+@model ListingModel
+@{
+    ViewData["Title"] = "İlan Sil";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header"><h3 class="h5 mb-0 text-danger">İlan Sil</h3></div>
+            <div class="card-body">
+                <img src="~/listingPhotos/@Model.PhotoUrl" class="img-thumbnail mb-3" style="max-height:150px" alt="" />
+                <div class="alert alert-danger"><b>@Model.Title</b> başlıklı ilan silinecektir, onaylıyor musunuz?</div>
+                <form asp-action="Delete" method="post">
+                    <input asp-for="Id" type="hidden" />
+                    <input type="submit" value="Evet, Sil" class="btn btn-outline-danger" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Hayır, Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

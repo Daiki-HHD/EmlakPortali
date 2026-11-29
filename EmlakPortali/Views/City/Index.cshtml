@@ -1,0 +1,133 @@
+@{
+    ViewData["Title"] = "İller";
+}
+
+@* Bu sayfa AJAX ile çalışır: liste, ekleme, düzenleme ve silme sayfa yenilenmeden yapılır *@
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow">
+            <div class="card-header"><h3 class="h5 mb-0 text-primary">İller</h3></div>
+            <div class="card-body">
+                <table class="table table-hover" id="tbCities">
+                    <thead>
+                        <tr>
+                            <th>Id</th>
+                            <th>İl Adı</th>
+                            <th>Durumu</th>
+                            <th>Düzenle - Sil</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card-footer">Toplam İl Sayısı : <span id="cityCount">0</span></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow">
+            <div class="card-header"><h3 class="h5 mb-0 text-primary" id="formTitle">İl Ekle</h3></div>
+            <div class="card-body">
+                <div class="alert d-none" id="result"></div>
+                <input type="hidden" id="txtId" value="0" />
+                <div class="form-group">
+                    <label for="txtName">İl Adı</label>
+                    <input type="text" class="form-control" id="txtName" />
+                </div>
+                <div class="form-group form-check">
+                    <input type="checkbox" class="form-check-input" id="chkIsActive" checked />
+                    <label class="form-check-label" for="chkIsActive">Aktif</label>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button class="btn btn-primary btn-sm" id="btnSave">Kaydet</button>
+                <button class="btn btn-secondary btn-sm" id="btnCancel">Vazgeç</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            getList();
+
+            function getList() {
+                $.ajax({
+                    url: "/City/List",
+                    method: "GET",
+                    success: function (data) {
+                        var tbody = $("#tbCities tbody").empty();
+                        $.each(data, function (i, item) {
+                            var status = item.isActive
+                                ? '<span class="badge badge-success">Aktif</span>'
+                                : '<span class="badge badge-danger">Pasif</span>';
+                            var buttons = '<button class="btn btn-sm btn-outline-primary btnEdit" data-id="' + item.id + '">Düzenle</button> '
+                                + '<button class="btn btn-sm btn-outline-danger btnDelete" data-id="' + item.id + '">Sil</button>';
+                            // .text() ile yazılır: veritabanından gelen metin HTML olarak çalıştırılmaz (XSS önlemi)
+                            tbody.append($("<tr>")
+                                .append($("<td>").text(item.id))
+                                .append($("<td>").text(item.name))
+                                .append($("<td>").html(status))
+                                .append($("<td>").html(buttons)));
+                        });
+                        $("#cityCount").text(data.length);
+                    }
+                });
+            }
+
+            function showResult(r) {
+                $("#result").removeClass("d-none alert-success alert-danger")
+                    .addClass(r.status ? "alert-success" : "alert-danger")
+                    .text(r.message);
+                if (r.status) {
+                    clearForm();
+                    getList();
+                }
+            }
+
+            function clearForm() {
+                $("#formTitle").text("İl Ekle");
+                $("#txtId").val("0");
+                $("#txtName").val("");
+                $("#chkIsActive").prop("checked", true);
+            }
+
+            $("#btnSave").click(function () {
+                $.ajax({
+                    url: "/City/AddUpdate",
+                    method: "POST",
+                    data: { Id: $("#txtId").val(), Name: $("#txtName").val(), IsActive: $("#chkIsActive").is(":checked") },
+                    success: showResult
+                });
+            });
+
+            $("#btnCancel").click(function () {
+                clearForm();
+                $("#result").addClass("d-none");
+            });
+
+            $(document).on("click", ".btnEdit", function () {
+                $.ajax({
+                    url: "/City/GetById/" + $(this).data("id"),
+                    method: "GET",
+                    success: function (city) {
+                        $("#formTitle").text("İl Düzenle");
+                        $("#txtId").val(city.id);
+                        $("#txtName").val(city.name);
+                        $("#chkIsActive").prop("checked", city.isActive);
+                        $("#result").addClass("d-none");
+                    }
+                });
+            });
+
+            $(document).on("click", ".btnDelete", function () {
+                if (!confirm("İl silinecektir, onaylıyor musunuz?")) return;
+                $.ajax({
+                    url: "/City/Delete/" + $(this).data("id"),
+                    method: "POST",
+                    success: showResult
+                });
+            });
+        });
+    </script>
+}

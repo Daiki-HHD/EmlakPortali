@@ -1,0 +1,20 @@
+@model CategoryModel
+@{
+    ViewData["Title"] = "Kategori Sil";
+}
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card shadow">
+            <div class="card-header"><h3 class="h5 mb-0 text-danger">Kategori Sil</h3></div>
+            <div class="card-body">
+                <form asp-action="Delete" method="post">
+                    <div class="alert alert-danger"><b>@Model.Name</b> adlı kategori silinecektir, onaylıyor musunuz?</div>
+                    <input asp-for="Id" type="hidden" />
+                    <input type="submit" value="Evet, Sil" class="btn btn-outline-danger" />
+                    <a asp-action="Index" class="btn btn-outline-secondary">Hayır, Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,93 @@
+@model List<ListingModel>
+@{
+    var isAdmin = User.IsInRole("Admin");
+    ViewData["Title"] = isAdmin ? "İlanlar" : "İlanlarım";
+}
+
+<div class="card shadow">
+    <div class="card-header"><h3 class="h5 mb-0 text-primary">@ViewData["Title"]</h3></div>
+    <div class="card-body">
+        <a asp-action="Add" class="btn btn-outline-primary mb-3"><i class="fas fa-plus"></i> Yeni İlan</a>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Fotoğraf</th>
+                        <th>Başlık</th>
+                        <th>Tip</th>
+                        <th>Kategori</th>
+                        <th>Konum</th>
+                        <th>m² / Oda</th>
+                        <th class="text-right">Fiyat</th>
+                        @if (isAdmin)
+                        {
+                            <th>İlan Sahibi</th>
+                        }
+                        <th>Durum</th>
+                        <th>Düzenle - Sil</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><img src="~/listingPhotos/@item.PhotoUrl" class="rounded" style="width:80px;height:60px;object-fit:cover" alt="" /></td>
+                            <td>@item.Title</td>
+                            <td>
+                                <span class="badge @(item.ListingType == "Satılık" ? "badge-primary" : "badge-info")">@item.ListingType</span>
+                            </td>
+                            <td>@item.CategoryName</td>
+                            <td>@item.CityName / @item.District</td>
+                            <td>@item.SquareMeter m² / @item.RoomCount</td>
+                            <td class="text-right text-nowrap">@item.Price.ToString("N0") ₺</td>
+                            @if (isAdmin)
+                            {
+                                <td>@item.UserFullName</td>
+                            }
+                            <td>
+                                @if (isAdmin)
+                                {
+                                    @* AJAX: tıklayınca sayfa yenilenmeden yayına alınır / kaldırılır *@
+                                    <button class="btn btn-sm btnToggle @(item.IsActive ? "btn-success" : "btn-warning")" data-id="@item.Id" title="Durumu değiştir">
+                                        @(item.IsActive ? "Yayında" : "Onay Bekliyor")
+                                    </button>
+                                }
+                                else if (item.IsActive)
+                                {
+                                    <span class="badge badge-success">Yayında</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-warning">Onay Bekliyor</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">Toplam İlan Sayısı : @Model.Count</div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).on("click", ".btnToggle", function () {
+            var btn = $(this);
+            $.ajax({
+                url: "/Listing/ToggleActive/" + btn.data("id"),
+                method: "POST",
+                success: function (r) {
+                    if (!r.status) { alert(r.message); return; }
+                    btn.toggleClass("btn-success", r.isActive)
+                       .toggleClass("btn-warning", !r.isActive)
+                       .text(r.isActive ? "Yayında" : "Onay Bekliyor");
+                }
+            });
+        });
+    </script>
+}
