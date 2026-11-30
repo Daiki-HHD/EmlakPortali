@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EmlakPortali.ViewModels
 {
+    // Giriş (Login) formunun modeli
     public class LoginModel
     {
         [Display(Name = "Kullanıcı Adı")]
@@ -12,6 +13,7 @@ namespace EmlakPortali.ViewModels
         [Required(ErrorMessage = "Parola Giriniz!")]
         public string Password { get; set; }
 
+        // İşaretlenirse tarayıcı kapansa bile oturum açık kalır (cookie kalıcı olur)
         [Display(Name = "Beni Hatırla")]
         public bool KeepMe { get; set; }
     }

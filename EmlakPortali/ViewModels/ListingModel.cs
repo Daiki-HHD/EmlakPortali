@@ -3,6 +3,9 @@ using EmlakPortali.Helpers;
 
 namespace EmlakPortali.ViewModels
 {
+    // İlan formunun ve ilan listesinin modeli.
+    // Doğrulama kuralları (Required, Range, StringLength) hem tarayıcıda (jQuery Validation)
+    // hem de sunucuda (ModelState.IsValid) kontrol ediliyor.
     public class ListingModel : BaseModel
     {
         [Display(Name = "İlan Başlığı")]
@@ -20,7 +23,7 @@ namespace EmlakPortali.ViewModels
 
         [Display(Name = "Fiyat (₺)")]
         [Required(ErrorMessage = "Fiyat Giriniz!")]
-        [Range(1, 999999999999, ErrorMessage = "Geçerli bir fiyat giriniz!")]
+        [Range(1, 999999999999, ErrorMessage = "Geçerli bir fiyat giriniz!")]   // Range: en az - en çok değer
         public decimal Price { get; set; }
 
         [Display(Name = "Metrekare (m²)")]
@@ -50,6 +53,8 @@ namespace EmlakPortali.ViewModels
         [Required(ErrorMessage = "İl Seçiniz!")]
         public int CityId { get; set; }
 
+        // Formdan yüklenen dosya. Tabloda yok, sadece formda var. Bu yüzden ViewModel kullanıyorum.
+        // [ImageFile] benim yazdığım kontrol (Helpers/FileHelper.cs): sadece resim, en fazla 5 MB
         [Display(Name = "Fotoğraf")]
         [ImageFile]
         public IFormFile PhotoFile { get; set; }
@@ -57,7 +62,8 @@ namespace EmlakPortali.ViewModels
         public string PhotoUrl { get; set; }
         public int UserId { get; set; }
 
-        // Listelemede gösterilir; AutoMapper Category.Name -> CategoryName şeklinde otomatik doldurur
+        // Listede göstermek için. AutoMapper isimden anlayıp Category.Name değerini CategoryName'e kendisi yazıyor.
+        // City.Name -> CityName, User.FullName -> UserFullName de aynı şekilde.
         public string CategoryName { get; set; }
         public string CityName { get; set; }
         public string UserFullName { get; set; }

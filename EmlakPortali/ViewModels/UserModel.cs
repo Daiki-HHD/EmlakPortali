@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EmlakPortali.ViewModels
 {
+    // Kullanıcı listeleme ve düzenleme modeli.
+    // Bilerek Password alanı koymadım, parola hash'i sayfaya hiç gönderilmiyor.
     public class UserModel : BaseModel
     {
         [Display(Name = "Adı Soyadı")]

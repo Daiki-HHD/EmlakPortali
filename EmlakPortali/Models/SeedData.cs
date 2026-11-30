@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Models
 {
+    // Veritabanı ilk oluşturulduğunda içine konacak hazır veriler
     public static class SeedData
     {
+        // HasData ile eklenen veriler migration'ın içine yazılıyor (Update-Database ile tabloya ekleniyor)
         public static void Seed(this ModelBuilder modelBuilder)
         {
             var date = new DateTime(2026, 11, 30);
@@ -13,16 +15,18 @@ namespace EmlakPortali.Models
             modelBuilder.Entity<Category>().HasData(categories.Select((name, i) =>
                 new Category { Id = i + 1, Name = name, IsActive = true, Created = date, Updated = date }));
 
-            // Diğer iller yönetim panelindeki İller sayfasından (AJAX) eklenir
+            // Diğer iller yönetim panelindeki İller sayfasından (AJAX) eklenebilir
             var cities = new[] { "İstanbul", "Ankara", "İzmir", "Bursa", "Antalya", "Kocaeli", "Muğla", "Eskişehir" };
             modelBuilder.Entity<City>().HasData(cities.Select((name, i) =>
                 new City { Id = i + 1, Name = name, IsActive = true, Created = date, Updated = date }));
         }
 
-        // Parola hash'i her seferinde farklı üretildiği için yönetici HasData ile değil, uygulama açılışında eklenir
+        // İlk yönetici hesabı. Program.cs'te uygulama açılırken çağırılıyor.
+        // Bunu HasData ile eklemedim çünkü parola hash'i her seferinde farklı üretiliyor,
+        // migration'a koysaydım her Add-Migration'da değişiklik var sanılırdı.
         public static void SeedAdmin(AppDbContext db)
         {
-            if (db.Users.Any()) return;
+            if (db.Users.Any()) return;   // tabloda kullanıcı varsa tekrar ekleme
 
             var admin = new User
             {

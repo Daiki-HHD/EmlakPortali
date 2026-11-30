@@ -2,7 +2,8 @@
     ViewData["Title"] = "İller";
 }
 
-@* Bu sayfa AJAX ile çalışır: liste, ekleme, düzenleme ve silme sayfa yenilenmeden yapılır *@
+@* Projede AJAX kullandığım sayfa bu. Listeleme, ekleme, düzenleme ve silme sayfa yenilenmeden yapılıyor.
+   Sayfa ilk açıldığında tablo boş geliyor, aşağıdaki JavaScript CityController'dan JSON alıp tabloyu dolduruyor. *@
 <div class="row">
     <div class="col-lg-8 mb-4">
         <div class="card shadow">
@@ -48,9 +49,11 @@
 
 @section Scripts {
     <script>
+        // $(function) = sayfa yüklenince çalışır
         $(function () {
             getList();
 
+            // Listeleme: GET /City/List'e istek atıp gelen JSON ile tabloyu dolduruyor
             function getList() {
                 $.ajax({
                     url: "/City/List",
@@ -75,6 +78,8 @@
                 });
             }
 
+            // Sunucudan gelen { status, message } cevabını gösteriyor.
+            // Başarılıysa yeşil, hatalıysa kırmızı. Başarılıysa formu temizleyip listeyi yeniliyor.
             function showResult(r) {
                 $("#result").removeClass("d-none alert-success alert-danger")
                     .addClass(r.status ? "alert-success" : "alert-danger")
@@ -92,6 +97,7 @@
                 $("#chkIsActive").prop("checked", true);
             }
 
+            // Kaydet: Id 0 ise sunucu yeni il ekliyor, 0 değilse (Düzenle'ye basılmışsa) güncelliyor
             $("#btnSave").click(function () {
                 $.ajax({
                     url: "/City/AddUpdate",
@@ -106,6 +112,8 @@
                 $("#result").addClass("d-none");
             });
 
+            // Düğmeler JavaScript ile sonradan eklendiği için $(document).on kullanıyorum, .click() çalışmazdı
+            // Düzenle: ili sunucudan alıp sağdaki forma dolduruyor
             $(document).on("click", ".btnEdit", function () {
                 $.ajax({
                     url: "/City/GetById/" + $(this).data("id"),
@@ -120,6 +128,7 @@
                 });
             });
 
+            // Sil: onay alıp POST /City/Delete/5 gönderiyor
             $(document).on("click", ".btnDelete", function () {
                 if (!confirm("İl silinecektir, onaylıyor musunuz?")) return;
                 $.ajax({

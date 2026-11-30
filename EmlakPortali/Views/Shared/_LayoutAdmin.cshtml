@@ -1,3 +1,5 @@
+@* Yönetim paneli şablonu (SB Admin 2 temasından uyarladım, Bootstrap 4 kullanıyor).
+   Sol menü, üst bar ve alt kısım burada. Her sayfanın kendi içeriği aşağıdaki @RenderBody() yerine geliyor. *@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -47,6 +49,8 @@
                 </a>
             </li>
 
+            @* Bu menüler sadece yöneticiye görünüyor. Sadece gizlemek yetmez, controller'larda da
+               [Authorize(Roles = "Admin")] var, üye adresi elle yazsa bile giremiyor. *@
             @if (User.IsInRole("Admin"))
             {
                 <hr class="sidebar-divider">
@@ -101,6 +105,7 @@
                                 {
                                     <span class="badge badge-info mr-2">Üye</span>
                                 }
+                                @* Ad ve fotoğraf, girişte cookie'ye yazdığım claim'lerden okunuyor *@
                                 <span class="mr-2 d-none d-lg-inline text-gray-600 small">@User.Identity.Name</span>
                                 <img class="img-profile rounded-circle" src="~/userPhotos/@User.FindFirst("PhotoUrl")?.Value" alt="">
                             </a>
@@ -116,6 +121,7 @@
                 <!-- End of Topbar -->
 
                 <div class="container-fluid">
+                    @* Açılan sayfanın içeriği buraya yerleşiyor *@
                     @RenderBody()
                 </div>
             </div>
@@ -145,6 +151,7 @@
                 <div class="modal-body">Oturum kapatılacaktır, onaylıyor musunuz?</div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary" type="button" data-dismiss="modal">Hayır</button>
+                    @* Çıkış POST ile yapılıyor. asp-action kullanan form içine CSRF token'ı otomatik ekleniyor. *@
                     <form asp-controller="Home" asp-action="Logout" method="post" class="d-inline">
                         <button type="submit" class="btn btn-danger">Evet, Kapat</button>
                     </form>
@@ -158,10 +165,14 @@
     <script src="~/sbadmin/vendor/jquery-easing/jquery.easing.min.js"></script>
     <script src="~/sbadmin/js/sb-admin-2.min.js"></script>
     <script>
-        // AJAX POST isteklerine CSRF token'ı ekle (token, yukarıdaki çıkış formundan alınır)
+        // Program.cs'te bütün POST isteklerinde CSRF token kontrolü açtım.
+        // AJAX ile yapılan POST'larda form olmadığı için token'ı burada header olarak ekliyorum.
+        // Token'ı yukarıdaki çıkış formunun içinden alıyorum. Bunu yazmasaydım AJAX POST'lar 400 hatası verirdi.
         $.ajaxSetup({ headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').first().val() } });
     </script>
+    @* Sayfaya özel JavaScript kodları (@section Scripts { }) buraya ekleniyor *@
     @await RenderSectionAsync("Scripts", required: false)
+    @* Controller'da _notify.Success(...) ile verdiğim bildirimleri gösteriyor *@
     @await Component.InvokeAsync("Notyf")
 </body>
 </html>

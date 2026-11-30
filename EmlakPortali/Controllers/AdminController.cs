@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Controllers
 {
+    // Yönetim panelinin ana sayfası (istatistik kartları + son ilanlar).
+    // [Authorize] = sadece giriş yapmış kişiler girebilir (rol fark etmez, üye de girebilir).
     [Authorize]
     public class AdminController : Controller
     {
@@ -24,7 +26,8 @@ namespace EmlakPortali.Controllers
 
         public async Task<IActionResult> Index()
         {
-            // Yönetici tüm ilanları, üye sadece kendi ilanlarını görür
+            // Yönetici tüm ilanları, üye sadece kendi ilanlarını görür.
+            // Giriş yapan kişinin Id'sini cookie'deki NameIdentifier claim'inden alıyorum.
             var isAdmin = User.IsInRole("Admin");
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
             var listings = _listingRepository.Where(x => isAdmin || x.UserId == userId);
@@ -34,6 +37,7 @@ namespace EmlakPortali.Controllers
                 TotalListings = await listings.CountAsync(),
                 ActiveListings = await listings.CountAsync(x => x.IsActive),
                 ActiveUsers = await _userRepository.Where(x => x.IsActive).CountAsync(),
+                // Include: ilanla birlikte kategori ve il bilgisini de getir (SQL'de JOIN)
                 LastListings = _mapper.Map<List<ListingModel>>(await listings
                     .Include(x => x.Category).Include(x => x.City)
                     .OrderByDescending(x => x.Created).Take(5).ToListAsync())

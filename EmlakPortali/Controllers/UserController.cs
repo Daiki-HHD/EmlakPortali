@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EmlakPortali.Controllers
 {
+    // Kullanıcı yönetimi (sadece Admin). Kullanıcı ekleme, rol verme, pasif yapma, silme.
     [Authorize(Roles = "Admin")]
     public class UserController : Controller
     {
@@ -30,6 +31,7 @@ namespace EmlakPortali.Controllers
             _env = env;
         }
 
+        // UserModel'de parola alanı olmadığı için listede parola hash'leri sayfaya gitmiyor
         public async Task<IActionResult> Index()
         {
             var users = await _userRepository.GetAllAsync();
@@ -41,6 +43,7 @@ namespace EmlakPortali.Controllers
             return View();
         }
 
+        // Kayıt formuyla aynı alanlar olduğu için burada da RegisterModel kullandım
         [HttpPost]
         public async Task<IActionResult> Add(RegisterModel model)
         {
@@ -63,7 +66,7 @@ namespace EmlakPortali.Controllers
                 UserName = model.UserName,
                 Email = model.Email,
                 Phone = model.Phone,
-                Role = "Uye",
+                Role = "Uye",   // yeni kullanıcı üye olarak eklenir, gerekirse Düzenle'den Admin yapılır
                 IsActive = true,
                 Created = DateTime.Now,
                 Updated = DateTime.Now,
@@ -91,6 +94,8 @@ namespace EmlakPortali.Controllers
             var user = await _userRepository.GetByIdAsync(model.Id);
             if (user == null) return NotFound();
 
+            // Son aktif yöneticiyi üyeye düşürmeye veya pasif yapmaya izin vermiyorum,
+            // yoksa sistemde paneli yönetecek kimse kalmaz
             if ((model.Role != "Admin" || !model.IsActive) && IsLastAdmin(user))
             {
                 _notyf.Error("Sistemde En Az Bir Adet Aktif Yönetici Olması Gerekir!");
@@ -126,6 +131,10 @@ namespace EmlakPortali.Controllers
             var user = await _userRepository.GetByIdAsync(model.Id);
             if (user == null) return NotFound();
 
+            // Silinemeyecek durumlar:
+            // 1. Yönetici kendi hesabını silemez
+            // 2. Son aktif yönetici silinemez
+            // 3. İlanı olan üye silinemez (ilanlar sahipsiz kalmasın), onun yerine pasif yapılabilir
             string error = null;
             if (user.Id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)))
                 error = "Kendi hesabınızı silemezsiniz!";
@@ -145,6 +154,7 @@ namespace EmlakPortali.Controllers
             return RedirectToAction("Index");
         }
 
+        // Bu kullanıcı sistemdeki tek aktif yönetici mi?
         private bool IsLastAdmin(User user)
         {
             return user.Role == "Admin" && user.IsActive
