@@ -13,11 +13,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Controllers
 {
-    // İlan işlemleri. Giriş yapan herkes girebilir ama:
-    // - Yönetici bütün ilanları görür ve yönetir.
-    // - Moderatör bütün ilanları görür ve onaylar, ama başkasının ilanını düzenleyemez.
-    // - Üye sadece kendi ilanlarını görür, düzenler, siler.
-    // - Üyenin eklediği veya düzenlediği ilan yönetici onayına düşer (IsActive = false).
     [Authorize]
     public class ListingController : Controller
     {
@@ -43,20 +38,16 @@ namespace EmlakPortali.Controllers
             _env = env;
         }
 
-        // Her yerde tekrar yazmamak için kısayollar: giriş yapan kişi admin mi, Id'si ne
         private bool IsAdmin => User.IsInRole(AppRole.Admin);
         private bool IsStaff => IsAdmin || User.IsInRole(AppRole.Moderator);
         private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        // 40 fotoğraf için istek boyutu sınırını yükselttim (varsayılan yaklaşık 30 MB)
         private const int MaxUploadBytes = 220_000_000;
 
         public async Task<IActionResult> Index(bool pending = false)
         {
             var isStaff = IsStaff;
             var userId = CurrentUserId;
-            // Admin ise hepsi, değilse sadece UserId'si kendisi olan ilanlar.
-            // Include ile kategori, il ve ilan sahibi bilgisi de geliyor (listede adlarını göstermek için).
             var listings = await _listingRepository.Where(x => (isStaff || x.UserId == userId) && (!pending || !x.IsActive))
                 .Include(x => x.Category).Include(x => x.City).Include(x => x.User)
                 .OrderByDescending(x => x.Created)
@@ -77,11 +68,10 @@ namespace EmlakPortali.Controllers
             CheckPhotoCount(model, 0);
             if (!ModelState.IsValid)
             {
-                await LoadSelectListsAsync();   // form geri dönünce açılır listeler boş kalmasın
+                await LoadSelectListsAsync();
                 return View(model);
             }
 
-            // İlanın sahibini formdan değil cookie'den alıyorum, böylece kimse başkası adına ilan veremez
             var listing = new Listing { UserId = CurrentUserId, Created = DateTime.Now, PhotoUrl = "no-img.png" };
             await FillAsync(listing, model);
             await _listingRepository.AddAsync(listing);
@@ -107,7 +97,7 @@ namespace EmlakPortali.Controllers
             CheckPhotoCount(model, listing.Photos.Count);
             if (!ModelState.IsValid)
             {
-                model.PhotoUrl = listing.PhotoUrl;   // hata olursa mevcut fotoğraflar formda görünmeye devam etsin
+                model.PhotoUrl = listing.PhotoUrl;
                 model.Photos = listing.Photos;
                 await LoadSelectListsAsync();
                 return View(model);
@@ -133,16 +123,13 @@ namespace EmlakPortali.Controllers
             var listing = await GetOwnedAsync(model.Id);
             if (listing == null) return NotFound();
             var files = listing.Photos.Select(x => x.FileName).Append(listing.PhotoUrl).Distinct().ToList();
-            await _listingRepository.DeleteAsync(listing.Id);   // fotoğraf, favori ve mesaj kayıtları da siliniyor (cascade)
+            await _listingRepository.DeleteAsync(listing.Id);
             foreach (var file in files) FileHelper.Delete(_env.WebRootPath, "listingPhotos", file);
             await _notifier.PendingCountAsync();
             _notify.Success("İlan Silindi.");
             return RedirectToAction("Index");
         }
 
-        // AJAX: yönetici ilan listesinde düğmeye basınca ilanı yayına alır / yayından kaldırır.
-        // Sayfa yenilenmiyor, JSON cevap dönüyor, JavaScript sadece düğmeyi değiştiriyor (Views/Listing/Index.cshtml).
-        // Bu metoda ayrıca rol şartı ekledim, sadece yönetici ve moderatör çağırabilir.
         [HttpPost]
         [Authorize(Roles = AppRole.Staff)]
         public async Task<IActionResult> ToggleActive(int id)
@@ -150,7 +137,7 @@ namespace EmlakPortali.Controllers
             var listing = await _listingRepository.GetByIdAsync(id);
             if (listing == null) return Json(new { status = false, message = "İlan bulunamadı!" });
 
-            listing.IsActive = !listing.IsActive;   // true ise false, false ise true yap
+            listing.IsActive = !listing.IsActive;
             listing.Updated = DateTime.Now;
             await _listingRepository.UpdateAsync(listing);
             await _notifier.PendingCountAsync();
@@ -159,7 +146,6 @@ namespace EmlakPortali.Controllers
             return Json(new { status = true, isActive = listing.IsActive, message = listing.IsActive ? "İlan yayına alındı." : "İlan yayından kaldırıldı." });
         }
 
-        // AJAX: kayıtlı bir fotoğrafı siler. Silinen kapaksa sıradaki fotoğraf kapak olur.
         [HttpPost]
         public async Task<IActionResult> DeletePhoto(int id)
         {
@@ -179,7 +165,6 @@ namespace EmlakPortali.Controllers
             return Json(new { status = true, cover = listing.PhotoUrl });
         }
 
-        // AJAX: seçilen fotoğrafı kapak yapar
         [HttpPost]
         public async Task<IActionResult> SetCover(int id)
         {
@@ -193,15 +178,12 @@ namespace EmlakPortali.Controllers
             return Json(new { status = true, cover = listing.PhotoUrl });
         }
 
-        // İlanı getirir. İlan yoksa veya başka bir üyeye aitse null döner (controller'da 404 veriyorum).
-        // Bunu yazmasaydım üye adres çubuğuna /Listing/Update/5 yazıp başkasının ilanını düzenleyebilirdi.
         private async Task<Listing> GetOwnedAsync(int id)
         {
             var listing = await _listingRepository.Where(x => x.Id == id).Include(x => x.Photos).FirstOrDefaultAsync();
             return listing != null && (IsAdmin || listing.UserId == CurrentUserId) ? listing : null;
         }
 
-        // Formdan gelen değerleri ilana tek tek aktarıyorum (Add ve Update ikisi de bunu kullanıyor)
         private async Task FillAsync(Listing listing, ListingModel model)
         {
             listing.Title = model.Title;
@@ -229,10 +211,8 @@ namespace EmlakPortali.Controllers
             listing.DeedStatus = model.DeedStatus;
             listing.UsageStatus = model.UsageStatus;
             listing.FromWhom = model.FromWhom;
-            // Sadece yönetici formdan yayına alabilir. Diğerleri ne gönderirse göndersin onay bekliyor olur.
             listing.IsActive = IsAdmin && model.IsActive;
             listing.Updated = DateTime.Now;
-            // Seçilen her fotoğrafı kaydediyorum. Kapak yoksa ilk fotoğraf kapak oluyor.
             foreach (var file in model.PhotoFiles ?? new())
             {
                 var fileName = await FileHelper.SaveAsync(file, _env.WebRootPath, "listingPhotos");
@@ -253,8 +233,6 @@ namespace EmlakPortali.Controllers
             else await _notifier.StaffAsync(text + listing.Title, "/Listing?pending=true");
         }
 
-        // Formdaki Kategori ve İl açılır listeleri için. Sadece aktif olanlar gösteriliyor.
-        // SelectList(liste, değer alanı, görünen alan)
         private async Task LoadSelectListsAsync()
         {
             ViewBag.Categories = new SelectList(await _categoryRepository.Where(x => x.IsActive).OrderBy(x => x.Name).ToListAsync(), "Id", "Name");

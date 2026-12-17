@@ -11,8 +11,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Controllers
 {
-    // Genel arayüz: ana sayfa, ilan arama, ilan detayı, giriş ve üye olma.
-    // Bu controller'da [Authorize] yok, ziyaretçiler de görebilir.
     public class HomeController : Controller
     {
         private readonly ListingRepository _listingRepository;
@@ -40,7 +38,6 @@ namespace EmlakPortali.Controllers
             _env = env;
         }
 
-        // Sitede sadece yayındaki (onaylı) ilanlar görünür
         private IQueryable<Listing> Published => _listingRepository.Where(x => x.IsActive)
             .Include(x => x.Category).Include(x => x.City).Include(x => x.Photos);
 
@@ -52,7 +49,6 @@ namespace EmlakPortali.Controllers
             return View(await Published.OrderByDescending(x => x.Created).Take(8).ToListAsync());
         }
 
-        // İlan arama. Filtreler GET ile adres satırından geliyor, böylece arama linki paylaşılabiliyor.
         public async Task<IActionResult> Search(SearchModel model)
         {
             var query = Published;
@@ -79,7 +75,6 @@ namespace EmlakPortali.Controllers
                 _ => query.OrderByDescending(x => x.Created)
             };
 
-            // Sayfalama: her sayfada 12 ilan
             model.TotalCount = await query.CountAsync();
             model.Page = Math.Clamp(model.Page, 1, Math.Max(1, model.PageCount));
             model.Results = await query.Skip((model.Page - 1) * SearchModel.PageSize).Take(SearchModel.PageSize).ToListAsync();
@@ -96,11 +91,9 @@ namespace EmlakPortali.Controllers
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var isOwner = userId == listing.UserId;
-            // Onaylanmamış ilanı sadece sahibi ve yöneticiler önizleyebilir
             if (!listing.IsActive && !isOwner && !User.IsInRole(AppRole.Admin) && !User.IsInRole(AppRole.Moderator))
                 return NotFound();
 
-            // Görüntülenme sayısı (sahibinin kendi bakışları sayılmıyor)
             if (listing.IsActive && !isOwner)
                 await _listingRepository.Where(x => x.Id == id).ExecuteUpdateAsync(s => s.SetProperty(x => x.ViewCount, x => x.ViewCount + 1));
 
@@ -137,7 +130,6 @@ namespace EmlakPortali.Controllers
                 return View(model);
             }
 
-            // Son parametre true: yanlış denemeler sayılıyor, 3 olunca hesap kilitleniyor
             var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.KeepMe, true);
             if (result.IsLockedOut)
             {
@@ -150,7 +142,6 @@ namespace EmlakPortali.Controllers
                 return View(model);
             }
 
-            // Url.IsLocalUrl: başka siteye yönlendirme yapılamasın
             if (Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
             var isStaff = await _userManager.IsInRoleAsync(user, AppRole.Admin) || await _userManager.IsInRoleAsync(user, AppRole.Moderator);
             return isStaff ? RedirectToAction("Index", "Admin") : RedirectToAction("Index");
@@ -177,14 +168,13 @@ namespace EmlakPortali.Controllers
                 Created = DateTime.Now,
                 Updated = DateTime.Now
             };
-            // UserManager parolayı hash'liyor, kullanıcı adı / e-posta tekrarını ve parola kurallarını kontrol ediyor
             var result = await _userManager.CreateAsync(user, model.Password);
             if (!result.Succeeded)
             {
                 foreach (var error in result.Errors) ModelState.AddModelError("", error.Description);
                 return View(model);
             }
-            await _userManager.AddToRoleAsync(user, AppRole.Uye);   // siteden üye olan herkes "Uye" rolünde
+            await _userManager.AddToRoleAsync(user, AppRole.Uye);
             if (model.PhotoFile != null)
             {
                 user.PhotoUrl = await FileHelper.SaveAsync(model.PhotoFile, _env.WebRootPath, "userPhotos");
@@ -196,7 +186,6 @@ namespace EmlakPortali.Controllers
             return RedirectToAction("Login");
         }
 
-        // POST yaptım ki biri bir linke tıklatarak kullanıcının oturumunu kapatamasın
         [HttpPost]
         public async Task<IActionResult> Logout()
         {

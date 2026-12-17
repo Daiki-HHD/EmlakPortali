@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Identity;
 
 namespace EmlakPortali.Localisation
 {
-    // Identity'nin İngilizce hata mesajlarını Türkçeleştirdim
     public class ErrorDescription : IdentityErrorDescriber
     {
         private static IdentityError Error(string code, string description) => new() { Code = code, Description = description };

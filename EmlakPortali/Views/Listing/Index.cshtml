@@ -1,5 +1,3 @@
-@* İlan listesi. @model ile controller'dan gelen veri tipini belirtiyorum (List<ListingModel>).
-   Yönetici bütün ilanları ve ilan sahibini görüyor, üye sadece kendi ilanlarını görüyor. *@
 @model List<ListingModel>
 @{
     var isStaff = User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.Moderator);
@@ -50,8 +48,6 @@
                             <td>
                                 @if (isStaff)
                                 {
-                                    @* AJAX: tıklayınca sayfa yenilenmeden yayına alınır / kaldırılır.
-                                       data-id ile ilanın Id'sini düğmeye koyuyorum, JavaScript oradan okuyor. *@
                                     <button class="btn btn-sm btnToggle @(item.IsActive ? "btn-success" : "btn-warning")" data-id="@item.Id" title="Durumu değiştir">
                                         @(item.IsActive ? "Yayında" : "Onay Bekliyor")
                                     </button>
@@ -83,16 +79,13 @@
 
 @section Scripts {
     <script>
-        // Durum düğmesine basılınca arka planda ListingController.ToggleActive metoduna POST gönderiliyor
         $(document).on("click", ".btnToggle", function () {
             var btn = $(this);
             $.ajax({
                 url: "/Listing/ToggleActive/" + btn.data("id"),
                 method: "POST",
-                // Sunucudan { status, isActive, message } şeklinde JSON dönüyor
                 success: function (r) {
                     if (!r.status) { alert(r.message); return; }
-                    // Sayfayı yenilemeden sadece düğmenin rengini ve yazısını değiştiriyorum
                     btn.toggleClass("btn-success", r.isActive)
                        .toggleClass("btn-warning", !r.isActive)
                        .text(r.isActive ? "Yayında" : "Onay Bekliyor");

@@ -1,5 +1,3 @@
-@* Panel ana sayfası. Üstte 4 istatistik kartı, altta son eklenen 5 ilan.
-   Veriler AdminController.Index'te DashboardModel'e doldurulup buraya gönderiliyor. *@
 @model DashboardModel
 @{
     ViewData["Title"] = "Ana Sayfa";
@@ -70,7 +68,6 @@
     }
 </div>
 
-@* SignalR ile canlı güncellenen sayaç *@
 <p class="text-muted"><i class="fas fa-circle text-success small"></i> Şu an sitede <b id="onlineCount">@ViewBag.OnlineCount</b> bağlantı var.</p>
 
 <div class="card shadow mb-4">

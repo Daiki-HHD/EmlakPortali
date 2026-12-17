@@ -13,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Controllers
 {
-    // Üye sayfaları: favoriler, mesajlar, profil ve parola değiştirme
     [Authorize]
     public class MemberController : Controller
     {
@@ -55,7 +54,6 @@ namespace EmlakPortali.Controllers
             return View(favorites.Select(x => x.Listing).ToList());
         }
 
-        // AJAX: kalp düğmesi. Favorideyse çıkarır, değilse ekler.
         [HttpPost]
         public async Task<IActionResult> ToggleFavorite(int id)
         {
@@ -71,7 +69,6 @@ namespace EmlakPortali.Controllers
             return Json(new { isFavorite = true });
         }
 
-        // Konuşma listesi: her ilan + karşı taraf için bir satır
         public async Task<IActionResult> Messages()
         {
             var userId = CurrentUserId;
@@ -89,7 +86,6 @@ namespace EmlakPortali.Controllers
             var messages = await ThreadAsync(listingId, userId);
             if (messages.Count == 0) return NotFound();
 
-            // Bana gelenleri okundu yapıyorum
             var me = CurrentUserId;
             await _messageRepository.Where(x => x.ListingId == listingId && x.SenderId == userId && x.ReceiverId == me && !x.IsRead)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsRead, true));
@@ -99,7 +95,6 @@ namespace EmlakPortali.Controllers
             return View(messages);
         }
 
-        // Mesaj gönderme. receiverId boşsa mesaj ilan sahibine gider.
         [HttpPost]
         public async Task<IActionResult> Send(int listingId, string receiverId, string text)
         {
@@ -108,7 +103,6 @@ namespace EmlakPortali.Controllers
             if (listing == null) return NotFound();
             receiverId ??= listing.UserId;
 
-            // Yetki kontrolü: ya ilan sahibine yazılıyor, ya da daha önce yazışılan birine cevap veriliyor
             var toOwner = receiverId == listing.UserId && listing.IsActive;
             var replying = (await ThreadAsync(listingId, receiverId)).Count > 0;
             if (receiverId == me || (!toOwner && !replying)) return Forbid();
@@ -135,7 +129,7 @@ namespace EmlakPortali.Controllers
         [HttpPost]
         public async Task<IActionResult> Profile(UserModel model, [ImageFile] IFormFile photoFile)
         {
-            var user = await _userManager.GetUserAsync(User);   // formdaki Id'ye güvenmiyorum, giriş yapan kim ise o
+            var user = await _userManager.GetUserAsync(User);
             model.UserName = user.UserName;
             model.PhotoUrl = user.PhotoUrl;
             ModelState.Remove(nameof(model.Id));
@@ -155,7 +149,7 @@ namespace EmlakPortali.Controllers
                 return View(model);
             }
             if (photoFile != null) FileHelper.Delete(_env.WebRootPath, "userPhotos", oldPhoto);
-            await _signInManager.RefreshSignInAsync(user);   // üst menüdeki ad ve fotoğraf güncellensin
+            await _signInManager.RefreshSignInAsync(user);
             _notyf.Success("Profiliniz güncellendi.");
             return RedirectToAction("Profile");
         }

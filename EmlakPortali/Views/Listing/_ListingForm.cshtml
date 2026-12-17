@@ -1,8 +1,4 @@
 @model ListingModel
-@* İlan Ekle ve İlan Düzenle sayfalarında form alanları aynı olduğu için ortak bir parça (partial view) yaptım.
-   İki sayfada da <partial name="_ListingForm" /> ile çağırıyorum, aynı kodu iki kere yazmadım.
-   asp-for="Title": input'u ListingModel'deki Title alanına bağlar, etiketi [Display]'den alır.
-   asp-validation-for: o alanın hata mesajını ([Required] ErrorMessage) gösterir. *@
 
 <div class="form-group">
     <label asp-for="Title"></label>
@@ -21,7 +17,6 @@
     </div>
     <div class="form-group col-md-4">
         <label asp-for="CategoryId"></label>
-        @* asp-items: seçenekler controller'da doldurduğum ViewBag.Categories'den geliyor *@
         <select asp-for="CategoryId" class="form-control" asp-items="@ViewBag.Categories">
             <option value="">Seçiniz</option>
         </select>
@@ -150,7 +145,6 @@
 
 <partial name="_PhotoUpload" model="Model" />
 
-@* "Yayında" kutusunu sadece yönetici görüyor. Üye ilan verince yönetici onayı bekliyor. *@
 @if (User.IsInRole(AppRole.Admin))
 {
     <div class="form-group form-check">

@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Controllers
 {
-    // Yönetim panelinin ana sayfası (istatistik kartları + son ilanlar). Sadece yönetici ve moderatör girebilir.
     [Authorize(Roles = AppRole.Staff)]
     public class AdminController : Controller
     {
@@ -35,7 +34,6 @@ namespace EmlakPortali.Controllers
                 TotalListings = await listings.CountAsync(),
                 ActiveListings = await listings.CountAsync(x => x.IsActive),
                 ActiveUsers = await _userManager.Users.CountAsync(x => x.IsActive),
-                // Include: ilanla birlikte kategori ve il bilgisini de getir (SQL'de JOIN)
                 LastListings = _mapper.Map<List<ListingModel>>(await listings
                     .Include(x => x.Category).Include(x => x.City)
                     .OrderByDescending(x => x.Created).Take(5).ToListAsync())

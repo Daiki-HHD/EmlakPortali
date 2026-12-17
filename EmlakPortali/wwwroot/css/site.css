@@ -1,4 +1,3 @@
-/* Genel arayüz için kendi stillerim (Bootstrap 4 üzerine) */
 .hero { background: linear-gradient(135deg, #4e73df, #224abe); color: #fff; border-radius: .5rem; padding: 2.5rem 1.5rem; }
 .listing-photo { height: 180px; width: 100%; object-fit: cover; }
 .photo-count { position: absolute; top: 8px; right: 8px; }

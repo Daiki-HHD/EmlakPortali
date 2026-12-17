@@ -2,7 +2,6 @@ using EmlakPortali.Models;
 
 namespace EmlakPortali.ViewModels
 {
-    // Genel arayüzdeki arama sayfası: üst kısım filtreler (adres satırından geliyor), alt kısım sonuçlar
     public class SearchModel
     {
         public const int PageSize = 12;

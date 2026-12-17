@@ -1,4 +1,3 @@
-@* Genel arayüzün şablonu (ziyaretçi ve üyeler). Bootstrap 4 kullanıyorum. *@
 @{
     var isStaff = User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.Moderator);
 }
@@ -71,7 +70,6 @@
     <script src="~/sbadmin/vendor/jquery/jquery.min.js"></script>
     <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script>
-        // AJAX POST'larda CSRF token'ı header olarak gönderiyorum (token çıkış formundan geliyor)
         $.ajaxSetup({ headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').first().val() } });
     </script>
     <partial name="_SignalR" />

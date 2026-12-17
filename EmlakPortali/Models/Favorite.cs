@@ -1,6 +1,5 @@
 namespace EmlakPortali.Models
 {
-    // Üyenin favorilerine eklediği ilan (üye - ilan çoka çok ilişkisi)
     public class Favorite
     {
         public int Id { get; set; }

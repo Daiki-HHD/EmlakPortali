@@ -1,6 +1,5 @@
 namespace EmlakPortali.Models
 {
-    // İlan hakkında üyeler arasında gönderilen mesaj
     public class Message
     {
         public int Id { get; set; }

@@ -1,10 +1,8 @@
-@* İlan detayı: galeri, özellikler, açıklama, harita, ilan sahibi ve benzer ilanlar *@
 @model Listing
 @{
     ViewData["Title"] = Model.Title;
     var isOwner = (bool)ViewBag.IsOwner;
     var isFavorite = (bool)ViewBag.IsFavorite;
-    // Kapak fotoğrafı en başta, diğerleri eklenme sırasında
     var photos = Model.Photos.OrderByDescending(x => x.FileName == Model.PhotoUrl).ThenBy(x => x.Id).Select(x => x.FileName).ToList();
     if (!photos.Any()) { photos.Add("no-img.png"); }
     var mapQuery = Uri.EscapeDataString(Model.District + ", " + Model.City.Name);
@@ -142,7 +140,6 @@
     </div>
 }
 
-@* Tüm fotoğraflar: büyük ekranda ok tuşlarıyla gezilen galeri *@
 <div class="modal fade" id="gallery" tabindex="-1" aria-label="Fotoğraf galerisi" aria-hidden="true">
     <div class="modal-dialog modal-xl">
         <div class="modal-content bg-dark">
@@ -166,7 +163,6 @@
 
 @section Scripts {
     <script>
-        // Küçük fotoğrafa tıklayınca büyük fotoğraf ve galeri o fotoğrafa geçiyor
         $(".thumbs img").click(function () {
             $(".thumbs img").removeClass("active");
             $(this).addClass("active");
@@ -180,7 +176,6 @@
 
         $("#btnPhone").click(function () { $(this).text($(this).data("phone")); });
 
-        // Favori düğmesi AJAX ile çalışıyor, sayfa yenilenmiyor
         $("#btnFavorite").click(function () {
             var btn = $(this);
             $.post("/Member/ToggleFavorite/" + btn.data("id"), function (r) {

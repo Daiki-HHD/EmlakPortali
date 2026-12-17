@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
+#pragma warning disable CA1814
 
 namespace EmlakPortali.Migrations
 {
@@ -438,8 +438,6 @@ namespace EmlakPortali.Migrations
                 table: "Messages",
                 column: "SenderId");
 
-            // Eski Users tablosundaki hesapları Identity tablolarına taşıyorum (veri kaybolmasın diye elle yazdım).
-            // Parola hash'leri aynı PasswordHasher ile üretildiği için eski parolalar çalışmaya devam ediyor.
             migrationBuilder.Sql(@"
                 INSERT INTO AspNetUsers (Id, FullName, PhotoUrl, IsActive, Created, Updated, UserName, NormalizedUserName, Email, NormalizedEmail,
                     EmailConfirmed, PasswordHash, SecurityStamp, ConcurrencyStamp, PhoneNumber, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)

@@ -12,7 +12,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Controllers
 {
-    // Kullanıcı yönetimi (sadece Admin). Kullanıcı ekleme, rol verme, pasif yapma, silme.
     [Authorize(Roles = AppRole.Admin)]
     public class UserController : Controller
     {
@@ -54,7 +53,6 @@ namespace EmlakPortali.Controllers
             return View();
         }
 
-        // Kayıt formuyla aynı alanlar olduğu için burada da RegisterModel kullandım
         [HttpPost]
         public async Task<IActionResult> Add(RegisterModel model)
         {
@@ -77,7 +75,7 @@ namespace EmlakPortali.Controllers
                 foreach (var error in result.Errors) ModelState.AddModelError("", error.Description);
                 return View(model);
             }
-            await _userManager.AddToRoleAsync(user, AppRole.Uye);   // rolleri Düzenle sayfasından değiştirilebilir
+            await _userManager.AddToRoleAsync(user, AppRole.Uye);
             if (model.PhotoFile != null)
             {
                 user.PhotoUrl = await FileHelper.SaveAsync(model.PhotoFile, _env.WebRootPath, "userPhotos");
@@ -107,7 +105,6 @@ namespace EmlakPortali.Controllers
             await LoadRolesAsync();
             if (!ModelState.IsValid) return View(model);
 
-            // Son aktif yöneticinin yetkisini almaya veya pasif yapmaya izin vermiyorum
             if ((!model.Roles.Contains(AppRole.Admin) || !model.IsActive) && await IsLastAdminAsync(user))
             {
                 _notyf.Error("Sistemde En Az Bir Adet Aktif Yönetici Olması Gerekir!");
@@ -126,11 +123,9 @@ namespace EmlakPortali.Controllers
                 return View(model);
             }
 
-            // Rol ataması: işareti kaldırılanları siliyorum, yeni işaretlenenleri ekliyorum
             var current = await _userManager.GetRolesAsync(user);
             await _userManager.RemoveFromRolesAsync(user, current.Except(model.Roles));
             await _userManager.AddToRolesAsync(user, model.Roles.Except(current));
-            // Güvenlik damgasını değiştirince kullanıcının açık oturumu düşüyor, yeni yetkiler hemen geçerli oluyor
             if (user.Id != User.FindFirstValue(ClaimTypes.NameIdentifier)) await _userManager.UpdateSecurityStampAsync(user);
 
             _notyf.Success("Kullanıcı Güncellendi");
@@ -150,7 +145,6 @@ namespace EmlakPortali.Controllers
             var user = await _userManager.FindByIdAsync(model.Id);
             if (user == null) return NotFound();
 
-            // Silinemeyecek durumlar: kendi hesabı, son aktif yönetici, ilanı olan üye
             string error = null;
             if (user.Id == User.FindFirstValue(ClaimTypes.NameIdentifier))
                 error = "Kendi hesabınızı silemezsiniz!";
@@ -177,7 +171,6 @@ namespace EmlakPortali.Controllers
             ViewBag.Roles = await _roleManager.Roles.Select(x => x.Name).OrderBy(x => x).ToListAsync();
         }
 
-        // Bu kullanıcı sistemdeki tek aktif yönetici mi?
         private async Task<bool> IsLastAdminAsync(AppUser user)
         {
             if (!user.IsActive || !await _userManager.IsInRoleAsync(user, AppRole.Admin)) return false;

@@ -1,8 +1,6 @@
-@* Arama sayfası: solda filtreler, sağda sonuçlar, altta sayfalama *@
 @model SearchModel
 @{
     ViewData["Title"] = "İlanlar";
-    // Sayfa linklerinde mevcut filtreler kaybolmasın diye adres satırındaki parametreleri kopyalıyorum
     var route = Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString());
 }
 
@@ -100,7 +98,6 @@
 
 @section Scripts {
     <script>
-        // Sıralama değişince aynı filtrelerle sayfayı yeniden açıyorum
         $("#sort").change(function () {
             var url = new URL(location.href);
             url.searchParams.set("sort", this.value);

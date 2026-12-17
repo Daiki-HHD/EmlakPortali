@@ -1,17 +1,14 @@
-@* SignalR: sunucudan gelen canlı bildirimleri dinliyorum. İki şablonda da bu parçayı kullanıyorum. *@
 <div id="toasts"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
 <script>
     (function () {
         var connection = new signalR.HubConnectionBuilder().withUrl("/general-hub").withAutomaticReconnect().build();
 
-        // Yeni bildirim: sağ üstte tıklanabilir kutu çıkıyor
         connection.on("notify", function (text, url) {
             var box = $('<a class="alert alert-primary shadow d-block"></a>').attr("href", url).text(text);
             $("#toasts").append(box);
             setTimeout(function () { box.remove(); }, 8000);
         });
-        // Onay bekleyen ilan sayısı ve sitedeki anlık bağlantı sayısı (yönetim paneli)
         connection.on("pendingCount", function (count) { $("#pendingCount").text(count || ""); });
         connection.on("onlineCount", function (count) { $("#onlineCount").text(count); });
 

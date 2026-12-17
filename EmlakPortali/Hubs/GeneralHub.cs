@@ -4,13 +4,10 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace EmlakPortali.Hubs
 {
-    // SignalR hub'ı. Tarayıcı buraya bağlanıyor, sunucu da sayfa yenilenmeden mesaj gönderiyor.
-    // Yönetici ve moderatörleri "Staff" grubuna alıyorum, panel bildirimleri sadece onlara gidiyor.
-    // Üyeye özel bildirim (yeni mesaj) için Clients.User(userId) kullanıyorum.
     public class GeneralHub : Hub
     {
         public const string StaffGroup = "Staff";
-        private static readonly ConcurrentDictionary<string, byte> Connections = new();   // açık bağlantılar
+        private static readonly ConcurrentDictionary<string, byte> Connections = new();
 
         public static int OnlineCount => Connections.Count;
 

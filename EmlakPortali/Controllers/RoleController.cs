@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Controllers
 {
-    // Rol (yetki) yönetimi. Roller burada ekleniyor/siliniyor, kullanıcıya atama Kullanıcılar > Düzenle sayfasında.
     [Authorize(Roles = AppRole.Admin)]
     public class RoleController : Controller
     {
@@ -22,7 +21,6 @@ namespace EmlakPortali.Controllers
             _notyf = notyf;
         }
 
-        // Model: rol adı -> o roldeki kullanıcı sayısı
         public async Task<IActionResult> Index()
         {
             var roles = await _roleManager.Roles.OrderBy(x => x.Name).ToListAsync();

@@ -5,7 +5,6 @@ using Microsoft.Extensions.Options;
 
 namespace EmlakPortali.Helpers
 {
-    // Üst menüde ad soyad ve fotoğraf göstermek için giriş cookie'sine iki claim daha ekliyorum
     public class AppClaimsFactory : UserClaimsPrincipalFactory<AppUser, AppRole>
     {
         public AppClaimsFactory(UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, IOptions<IdentityOptions> options)

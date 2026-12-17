@@ -1,9 +1,7 @@
-// İlan fotoğrafları: seçilenleri küçültüp listede tutuyorum, form gönderilince hepsi birden gidiyor
 (function () {
     var input = document.getElementById("PhotoFiles");
     var MAX = 40, selected = [];
 
-    // Uzun kenarı en fazla 1600px olan JPEG'e çeviriyorum (canvas ile)
     async function shrink(file) {
         try {
             var image = await createImageBitmap(file);
@@ -12,17 +10,16 @@
             canvas.width = Math.round(image.width * scale);
             canvas.height = Math.round(image.height * scale);
             var ctx = canvas.getContext("2d");
-            ctx.fillStyle = "#fff";   // saydam PNG'ler siyah olmasın
+            ctx.fillStyle = "#fff";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
             var blob = await new Promise(function (done) { canvas.toBlob(done, "image/jpeg", 0.85); });
             return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
         } catch (e) {
-            return file;   // okunamayan dosyayı olduğu gibi bırakıyorum, sunucu kontrol ediyor
+            return file;
         }
     }
 
-    // input.files elle değiştirilemediği için DataTransfer ile yeniden oluşturuyorum
     function render() {
         var transfer = new DataTransfer();
         selected.forEach(function (f) { transfer.items.add(f); });
@@ -50,7 +47,6 @@
         render();
     });
 
-    // Kayıtlı fotoğrafı silme (AJAX)
     $(document).on("click", ".btnRemovePhoto", function () {
         if (!confirm("Fotoğraf silinsin mi?")) return;
         var tile = $(this).closest(".photo-tile");
@@ -61,7 +57,6 @@
         });
     });
 
-    // Kapak fotoğrafını değiştirme (AJAX)
     $(document).on("click", ".btnCover", function () {
         $.post("/Listing/SetCover/" + $(this).data("id"), function (r) { markCover(r.cover); });
     });

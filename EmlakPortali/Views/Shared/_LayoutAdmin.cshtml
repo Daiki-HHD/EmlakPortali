@@ -1,7 +1,4 @@
-@* Menüdeki sayaç ilk açılışta da dolu gelsin *@
 @inject AppDbContext Db
-@* Yönetim paneli şablonu (SB Admin 2 temasından uyarladım, Bootstrap 4 kullanıyor).
-   Sol menü, üst bar ve alt kısım burada. Her sayfanın kendi içeriği aşağıdaki @RenderBody() yerine geliyor. *@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -19,7 +16,6 @@
 <body id="page-top">
     <div id="wrapper">
 
-        <!-- Sidebar -->
         <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
 
             <a class="sidebar-brand d-flex align-items-center justify-content-center" asp-controller="Admin" asp-action="Index">
@@ -54,8 +50,6 @@
                 </a>
             </li>
 
-            @* Bu menüler sadece yöneticiye görünüyor. Sadece gizlemek yetmez, controller'larda da
-               [Authorize(Roles = "Admin")] var, üye adresi elle yazsa bile giremiyor. *@
             @if (User.IsInRole(AppRole.Admin))
             {
                 <hr class="sidebar-divider">
@@ -92,12 +86,10 @@
                 <button class="rounded-circle border-0" id="sidebarToggle"></button>
             </div>
         </ul>
-        <!-- End of Sidebar -->
 
         <div id="content-wrapper" class="d-flex flex-column">
             <div id="content">
 
-                <!-- Topbar -->
                 <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
                     <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3">
                         <i class="fa fa-bars"></i>
@@ -117,7 +109,6 @@
                                 {
                                     <span class="badge badge-info mr-2">Moderatör</span>
                                 }
-                                @* Ad ve fotoğraf, girişte cookie'ye yazdığım claim'lerden okunuyor *@
                                 <span class="mr-2 d-none d-lg-inline text-gray-600 small">@User.FindFirst("FullName")?.Value</span>
                                 <img class="img-profile rounded-circle" src="~/userPhotos/@User.FindFirst("PhotoUrl")?.Value" alt="">
                             </a>
@@ -133,10 +124,8 @@
                         </li>
                     </ul>
                 </nav>
-                <!-- End of Topbar -->
 
                 <div class="container-fluid">
-                    @* Açılan sayfanın içeriği buraya yerleşiyor *@
                     @RenderBody()
                 </div>
             </div>
@@ -153,7 +142,6 @@
 
     <a class="scroll-to-top rounded" href="#page-top"><i class="fas fa-angle-up"></i></a>
 
-    <!-- Logout Modal -->
     <div class="modal fade" id="logoutModal" tabindex="-1" role="dialog" aria-labelledby="logoutModalLabel" aria-hidden="true">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
@@ -166,7 +154,6 @@
                 <div class="modal-body">Oturum kapatılacaktır, onaylıyor musunuz?</div>
                 <div class="modal-footer">
                     <button class="btn btn-secondary" type="button" data-dismiss="modal">Hayır</button>
-                    @* Çıkış POST ile yapılıyor. asp-action kullanan form içine CSRF token'ı otomatik ekleniyor. *@
                     <form asp-controller="Home" asp-action="Logout" method="post" class="d-inline">
                         <button type="submit" class="btn btn-danger">Evet, Kapat</button>
                     </form>
@@ -180,15 +167,10 @@
     <script src="~/sbadmin/vendor/jquery-easing/jquery.easing.min.js"></script>
     <script src="~/sbadmin/js/sb-admin-2.min.js"></script>
     <script>
-        // Program.cs'te bütün POST isteklerinde CSRF token kontrolü açtım.
-        // AJAX ile yapılan POST'larda form olmadığı için token'ı burada header olarak ekliyorum.
-        // Token'ı yukarıdaki çıkış formunun içinden alıyorum. Bunu yazmasaydım AJAX POST'lar 400 hatası verirdi.
         $.ajaxSetup({ headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').first().val() } });
     </script>
-    @* Sayfaya özel JavaScript kodları (@section Scripts { }) buraya ekleniyor *@
     <partial name="_SignalR" />
     @await RenderSectionAsync("Scripts", required: false)
-    @* Controller'da _notify.Success(...) ile verdiğim bildirimleri gösteriyor *@
     @await Component.InvokeAsync("Notyf")
 </body>
 </html>

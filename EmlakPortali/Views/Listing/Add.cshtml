@@ -8,7 +8,6 @@
         <div class="card shadow">
             <div class="card-header"><h3 class="h5 mb-0 text-primary">Yeni İlan Ver</h3></div>
             <div class="card-body">
-                @* enctype="multipart/form-data" olmazsa fotoğraf dosyası sunucuya gönderilmez *@
                 <form asp-action="Add" method="post" enctype="multipart/form-data">
                     <partial name="_ListingForm" model="Model" />
                     <input type="submit" value="Kaydet" class="btn btn-outline-primary" />
@@ -18,7 +17,6 @@
         </div>
     </div>
 </div>
-@* jQuery Validation: form gönderilmeden önce tarayıcıda zorunlu alanları kontrol ediyor *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/photo-upload.js" asp-append-version="true"></script>
