@@ -1,0 +1,192 @@
+@* İlan detayı: galeri, özellikler, açıklama, harita, ilan sahibi ve benzer ilanlar *@
+@model Listing
+@{
+    ViewData["Title"] = Model.Title;
+    var isOwner = (bool)ViewBag.IsOwner;
+    var isFavorite = (bool)ViewBag.IsFavorite;
+    // Kapak fotoğrafı en başta, diğerleri eklenme sırasında
+    var photos = Model.Photos.OrderByDescending(x => x.FileName == Model.PhotoUrl).ThenBy(x => x.Id).Select(x => x.FileName).ToList();
+    if (!photos.Any()) { photos.Add("no-img.png"); }
+    var mapQuery = Uri.EscapeDataString(Model.District + ", " + Model.City.Name);
+    string YesNo(bool value) => value ? "Var" : "Yok";
+    var specs = new (string Name, string Value)[]
+    {
+        ("İlan No", Model.Id.ToString()),
+        ("İlan Tarihi", Model.Created.ToString("dd.MM.yyyy")),
+        ("Kategori", Model.ListingType + " " + Model.Category.Name),
+        ("Brüt m²", Model.SquareMeter.ToString()),
+        ("Net m²", Model.NetSquareMeter?.ToString()),
+        ("Oda Sayısı", Model.RoomCount),
+        ("Banyo Sayısı", Model.BathroomCount?.ToString()),
+        ("Bulunduğu Kat", Model.Floor?.ToString()),
+        ("Kat Sayısı", Model.FloorCount?.ToString()),
+        ("Bina Yaşı", Model.BuildingAge?.ToString()),
+        ("Isıtma", Model.Heating),
+        ("Balkon", YesNo(Model.HasBalcony)),
+        ("Otopark", YesNo(Model.HasParking)),
+        ("Asansör", YesNo(Model.HasElevator)),
+        ("Eşyalı", Model.IsFurnished ? "Evet" : "Hayır"),
+        ("Site İçerisinde", Model.InSite ? "Evet" : "Hayır"),
+        ("Krediye Uygun", Model.IsCreditEligible ? "Evet" : "Hayır"),
+        ("Aidat", Model.Dues?.ToString("N0") + (Model.Dues == null ? "" : " ₺")),
+        ("Tapu Durumu", Model.DeedStatus),
+        ("Kullanım Durumu", Model.UsageStatus),
+        ("Kimden", Model.FromWhom),
+        ("Görüntülenme", Model.ViewCount.ToString())
+    };
+}
+
+@if (!Model.IsActive)
+{
+    <div class="alert alert-warning">Bu ilan henüz onaylanmadı, sadece siz ve yöneticiler görebilir.</div>
+}
+
+<div class="d-flex justify-content-between align-items-start flex-wrap mb-3">
+    <div>
+        <h1 class="h3 text-gray-900 mb-1">@Model.Title</h1>
+        <div class="text-muted"><i class="fas fa-map-marker-alt"></i> @Model.City.Name / @Model.District</div>
+    </div>
+    <div class="text-right">
+        <div class="h3 text-primary font-weight-bold mb-2">@Model.Price.ToString("N0") ₺</div>
+        @if (User.Identity.IsAuthenticated)
+        {
+            <button type="button" id="btnFavorite" class="btn btn-sm @(isFavorite ? "btn-danger" : "btn-outline-danger")" data-id="@Model.Id">
+                <i class="fas fa-heart"></i> <span>@(isFavorite ? "Favorilerimde" : "Favorilere Ekle")</span>
+            </button>
+        }
+        else
+        {
+            <a class="btn btn-sm btn-outline-danger" asp-action="Login" asp-route-returnUrl="@Context.Request.Path"><i class="fas fa-heart"></i> Favorilere Ekle</a>
+        }
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <img id="mainPhoto" src="~/listingPhotos/@photos[0]" class="gallery-main rounded" alt="@Model.Title" data-toggle="modal" data-target="#gallery" />
+        <div class="d-flex justify-content-between align-items-center my-2">
+            <button type="button" class="btn btn-link btn-sm p-0" data-toggle="modal" data-target="#gallery">
+                <i class="fas fa-images"></i> @photos.Count fotoğrafın tümünü gör
+            </button>
+        </div>
+        <div class="thumbs mb-4">
+            @for (var i = 0; i < photos.Count; i++)
+            {
+                <img src="~/listingPhotos/@photos[i]" class="rounded @(i == 0 ? "active" : "")" data-index="@i" loading="lazy" alt="Fotoğraf @(i + 1)" />
+            }
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header font-weight-bold">Açıklama</div>
+            <div class="card-body" style="white-space:pre-wrap">@Model.Description</div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header font-weight-bold">Konum</div>
+            <iframe title="Harita" src="https://maps.google.com/maps?q=@mapQuery&output=embed" class="w-100 border-0" style="height:300px" loading="lazy"></iframe>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body text-center">
+                <img src="~/userPhotos/@Model.User.PhotoUrl" class="rounded-circle mb-2" style="width:80px;height:80px;object-fit:cover" alt="" />
+                <div class="font-weight-bold">@Model.User.FullName</div>
+                @if (!string.IsNullOrEmpty(Model.User.PhoneNumber))
+                {
+                    <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="btnPhone" data-phone="@Model.User.PhoneNumber">
+                        <i class="fas fa-phone"></i> Telefonu Göster
+                    </button>
+                }
+                <hr />
+                @if (isOwner)
+                {
+                    <a class="btn btn-primary btn-sm" asp-controller="Listing" asp-action="Update" asp-route-id="@Model.Id">İlanı Düzenle</a>
+                }
+                else if (User.Identity.IsAuthenticated && Model.IsActive)
+                {
+                    <form asp-controller="Member" asp-action="Send" method="post" class="text-left">
+                        <input type="hidden" name="listingId" value="@Model.Id" />
+                        <textarea name="text" class="form-control mb-2" rows="3" maxlength="1000" required aria-label="Mesajınız">Merhaba, ilanınız hâlâ güncel mi?</textarea>
+                        <button type="submit" class="btn btn-primary btn-block btn-sm"><i class="fas fa-envelope"></i> Mesaj Gönder</button>
+                    </form>
+                }
+                else if (!User.Identity.IsAuthenticated)
+                {
+                    <a asp-action="Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-primary btn-sm">Mesaj göndermek için giriş yapın</a>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <table class="table table-sm table-striped mb-0">
+                <tbody>
+                    @foreach (var spec in specs.Where(x => !string.IsNullOrEmpty(x.Value)))
+                    {
+                        <tr><th class="font-weight-normal text-muted pl-3">@spec.Name</th><td class="font-weight-bold">@spec.Value</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (((List<Listing>)ViewBag.Similar).Any())
+{
+    <h2 class="h5 mb-3">Benzer İlanlar</h2>
+    <div class="row">
+        @foreach (var item in (List<Listing>)ViewBag.Similar)
+        {
+            <div class="col-md-3 mb-4"><partial name="_ListingCard" model="item" /></div>
+        }
+    </div>
+}
+
+@* Tüm fotoğraflar: büyük ekranda ok tuşlarıyla gezilen galeri *@
+<div class="modal fade" id="gallery" tabindex="-1" aria-label="Fotoğraf galerisi" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content bg-dark">
+            <div class="modal-header border-0 text-white">
+                <span id="photoNo">1 / @photos.Count</span>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Kapat">×</button>
+            </div>
+            <div id="carousel" class="carousel slide" data-interval="false" data-keyboard="true">
+                <div class="carousel-inner">
+                    @for (var i = 0; i < photos.Count; i++)
+                    {
+                        <div class="carousel-item @(i == 0 ? "active" : "")"><img src="~/listingPhotos/@photos[i]" loading="lazy" alt="Fotoğraf @(i + 1)" /></div>
+                    }
+                </div>
+                <a class="carousel-control-prev" href="#carousel" data-slide="prev" aria-label="Önceki"><span class="carousel-control-prev-icon"></span></a>
+                <a class="carousel-control-next" href="#carousel" data-slide="next" aria-label="Sonraki"><span class="carousel-control-next-icon"></span></a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Küçük fotoğrafa tıklayınca büyük fotoğraf ve galeri o fotoğrafa geçiyor
+        $(".thumbs img").click(function () {
+            $(".thumbs img").removeClass("active");
+            $(this).addClass("active");
+            $("#mainPhoto").attr("src", this.src);
+            $("#carousel").carousel($(this).data("index"));
+        });
+        $("#carousel").on("slide.bs.carousel", function (e) {
+            $("#photoNo").text((e.to + 1) + " / " + $(this).find(".carousel-item").length);
+        });
+        $("#gallery").on("shown.bs.modal", function () { $("#carousel").focus(); });
+
+        $("#btnPhone").click(function () { $(this).text($(this).data("phone")); });
+
+        // Favori düğmesi AJAX ile çalışıyor, sayfa yenilenmiyor
+        $("#btnFavorite").click(function () {
+            var btn = $(this);
+            $.post("/Member/ToggleFavorite/" + btn.data("id"), function (r) {
+                btn.toggleClass("btn-danger", r.isFavorite).toggleClass("btn-outline-danger", !r.isFavorite);
+                btn.find("span").text(r.isFavorite ? "Favorilerimde" : "Favorilere Ekle");
+            });
+        });
+    </script>
+}

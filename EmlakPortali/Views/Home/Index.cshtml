@@ -1,0 +1,59 @@
+@* Ana sayfa: arama kutusu, kategoriler ve son eklenen ilanlar *@
+@model List<Listing>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var categories = (List<Category>)ViewBag.Categories;
+    var counts = (Dictionary<int, int>)ViewBag.CategoryCounts;
+}
+
+<div class="hero mb-4">
+    <h1 class="h2 font-weight-bold text-center">Hayalindeki evi bul</h1>
+    <form asp-action="Search" method="get" class="form-row justify-content-center mt-4">
+        <div class="col-md-2 mb-2">
+            <select name="listingType" class="form-control" aria-label="İlan tipi">
+                <option value="">Satılık / Kiralık</option>
+                <option>Satılık</option>
+                <option>Kiralık</option>
+            </select>
+        </div>
+        <div class="col-md-2 mb-2">
+            <select name="cityId" class="form-control" aria-label="İl">
+                <option value="">Tüm İller</option>
+                @foreach (var city in (List<City>)ViewBag.Cities)
+                {
+                    <option value="@city.Id">@city.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5 mb-2">
+            <input name="q" class="form-control" placeholder="İlçe, semt veya anahtar kelime" aria-label="Arama kelimesi" />
+        </div>
+        <div class="col-md-2 mb-2"><button type="submit" class="btn btn-warning btn-block font-weight-bold"><i class="fas fa-search"></i> Ara</button></div>
+    </form>
+</div>
+
+<div class="row mb-2">
+    @foreach (var category in categories)
+    {
+        <div class="col-6 col-md-2 mb-3">
+            <a asp-action="Search" asp-route-categoryId="@category.Id" class="card text-center shadow-sm h-100 text-decoration-none">
+                <div class="card-body p-3">
+                    <div class="font-weight-bold">@category.Name</div>
+                    <div class="small text-muted">@counts.GetValueOrDefault(category.Id) ilan</div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<h2 class="h4 mb-3">Son Eklenen İlanlar</h2>
+<div class="row">
+    @foreach (var item in Model)
+    {
+        <div class="col-md-3 mb-4"><partial name="_ListingCard" model="item" /></div>
+    }
+    @if (!Model.Any())
+    {
+        <p class="col-12 text-muted">Henüz yayında ilan yok.</p>
+    }
+</div>

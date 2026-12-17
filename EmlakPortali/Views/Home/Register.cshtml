@@ -9,6 +9,7 @@
     <h1 class="h4 text-gray-900 mb-4">Yeni Üyelik</h1>
 </div>
 <form class="user" asp-action="Register" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
     <div class="form-group">
         <input class="form-control form-control-user" asp-for="FullName" placeholder="Adı Soyadı">
         <span class="text-danger small" asp-validation-for="FullName"></span>

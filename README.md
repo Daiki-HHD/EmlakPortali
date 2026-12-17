@@ -3,29 +3,31 @@
 İnternet Programcılığı I dersi proje ödevi (öğrenci no. son rakamı **5** → *Emlak Portalı*).
 ASP.NET Core MVC (.NET 8), Entity Framework Core (Code-First), SQL Server, Repository deseni, Bootstrap 4 (SB Admin 2).
 
-## Özellikler (Ara Sınav)
+## Özellikler
 
 | İş paketi | Projede nerede |
 |---|---|
-| Veritabanının tasarımı | `Models/` → `Listing`, `Category`, `City`, `User` (+ `BaseEntity`) |
-| Model ve ViewModeller | `Models/`, `ViewModels/` (doğrulama mesajları Türkçe), `Mapping/MapProfile.cs` (AutoMapper) |
-| Veritabanı bağlantısı ve Migration | `appsettings.json` → `sqlCon`, `Migrations/`, başlangıç verisi `Models/SeedData.cs` |
-| Repository yapısı | `Repositories/GenericRepository.cs` + her tablo için repository |
-| Yönetim paneli tasarımı | `Views/Shared/_LayoutAdmin.cshtml` (SB Admin 2, Bootstrap 4), istatistik kartlı ana sayfa |
-| Cookie bazlı oturum ve yetkilendirme | `Program.cs` (AddCookie), `HomeController` Login/Register/Logout, `[Authorize(Roles = "Admin")]` |
-| Yönetici sayfaları | İlanlar, Kategoriler, İller, Kullanıcılar (ekle / düzenle / sil) |
-| AJAX kullanımı | **İller** sayfası tamamen AJAX (listele/ekle/düzenle/sil), **İlanlar** listesinde tek tıkla yayına al/kaldır |
+| Veritabanı tasarımı, Code-First, Migration | `Models/`, `Migrations/`, başlangıç verisi `Models/SeedData.cs` |
+| Model ve ViewModeller | `ViewModels/` (doğrulama mesajları Türkçe), `Mapping/MapProfile.cs` (AutoMapper) |
+| Repository yapısı | `Repositories/` |
+| Genel arayüz | Ana sayfa, ilan arama (filtre, sıralama, sayfalama), ilan detayı (galeri, harita, benzer ilanlar) |
+| Kullanıcı sayfaları | İlanlarım, ilan ver / düzenle, favoriler, mesajlar, profil, parola değiştirme |
+| Yönetim paneli | İlan onayı, kategoriler, iller (AJAX), kullanıcılar, roller |
+| Fotoğraf yükleme | İlan başına en fazla 40 fotoğraf, tarayıcıda küçültme, kapak seçme, silme |
+| ASP.NET Identity | `Program.cs` (`AddIdentity`), `Models/AppUser.cs`, `Models/AppRole.cs` |
+| Rol (yetki) yönetimi | `RoleController`, Kullanıcılar > Düzenle |
+| SignalR | `Hubs/GeneralHub.cs`: onay bekleyen ilan, yeni üye, anlık bağlantı sayısı, mesaj bildirimi |
 
 ### Rol ve iş kuralları
-- **Admin**: tüm ilanları, kategorileri, illeri ve kullanıcıları yönetir; ilanları onaylar (yayına alır).
-- **Uye**: kayıt olur, ilan verir, sadece **kendi** ilanlarını görür/düzenler/siler. Üyenin eklediği veya düzenlediği ilan **yönetici onayına** düşer.
-- İlanı olan kategori, il veya üye silinemez (pasif yapılabilir). Son aktif yönetici silinemez / üyeliğe düşürülemez.
-- Pasif yapılan üye oturum açamaz; açık oturumu varsa bir sonraki istekte kapanır (silinen veya rolü değişen kullanıcı için de aynı).
+- **Admin**: her şeyi yönetir.
+- **Moderator**: paneli görür, tüm ilanları görür ve onaylar; başkasının ilanını düzenleyemez.
+- **Uye**: ilan verir, sadece kendi ilanlarını düzenler. Eklediği veya düzenlediği ilan onaya düşer.
+- İlanı olan kategori, il veya üye silinemez. Son aktif yönetici silinemez.
 
 ### Güvenlik
-- Parolalar `PasswordHasher` (PBKDF2) ile hash'lenerek saklanır.
-- Tüm POST isteklerinde CSRF (antiforgery) doğrulaması var; AJAX istekleri token'ı header ile gönderir.
-- Fotoğraf yüklemede sadece jpg/png/webp ve en fazla 5 MB kabul edilir.
+- Parolalar Identity tarafından hash'lenir; 3 hatalı girişte hesap 3 dakika kilitlenir.
+- Tüm POST isteklerinde CSRF doğrulaması var.
+- Fotoğraf yüklemede sadece jpg/png/webp ve dosya başına en fazla 5 MB kabul edilir.
 
 ## Çalıştırma
 
@@ -44,18 +46,11 @@ Data Source=.;Initial Catalog=EmlakPortaliDB;User Id=sa;Password=PAROLA;TrustSer
 ### Migration komutları
 Package Manager Console:
 ```
-Add-Migration m2
+Add-Migration YeniMigration
 Update-Database
 ```
 veya komut satırı (proje klasöründe `dotnet tool restore` sonrası):
 ```
-dotnet ef migrations add m2 --project EmlakPortali
+dotnet ef migrations add YeniMigration --project EmlakPortali
 dotnet ef database update --project EmlakPortali
 ```
-
-## Final için yapılacaklar
-- Kullanıcı arayüzü: ana sayfa, ilan arama/filtreleme (il, kategori, satılık/kiralık, fiyat aralığı), ilan detay sayfası
-- Kullanıcı sayfaları: ilan sahibine mesaj gönderme, favori ilanlar, profil
-- Yönetici panelinde SignalR (yeni ilan / mesaj geldiğinde anlık bildirim)
-- ASP.NET Identity üyelik sistemine geçiş ve rol yönetimi sayfası
-- GitHub güncellemesi ve YouTube tanıtım videosu

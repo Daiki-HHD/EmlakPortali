@@ -10,9 +10,9 @@
             <div class="card-header"><h3 class="h5 mb-0 text-primary">Kullanıcı Düzenle</h3></div>
             <div class="card-body">
                 <form asp-action="Update" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
                     <input asp-for="Id" type="hidden" />
-                    <input asp-for="PhotoUrl" type="hidden" />
-                    <div class="form-group">
+                                        <div class="form-group">
                         <label asp-for="FullName"></label>
                         <input asp-for="FullName" class="form-control" />
                         <span asp-validation-for="FullName" class="text-danger"></span>
@@ -27,15 +27,19 @@
                         <span asp-validation-for="Email" class="text-danger"></span>
                     </div>
                     <div class="form-group">
-                        <label asp-for="Phone"></label>
-                        <input asp-for="Phone" class="form-control" />
+                        <label asp-for="PhoneNumber"></label>
+                        <input asp-for="PhoneNumber" class="form-control" />
                     </div>
                     <div class="form-group">
-                        <label asp-for="Role"></label>
-                        <select asp-for="Role" class="form-control">
-                            <option value="Uye">Üye</option>
-                            <option value="Admin">Yönetici</option>
-                        </select>
+                        <label asp-for="Roles"></label>
+                        @* Rol atama: işaretli roller kullanıcıya veriliyor *@
+                        @foreach (var role in (List<string>)ViewBag.Roles)
+                        {
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" name="Roles" value="@role" id="role_@role" checked="@Model.Roles.Contains(role)" />
+                                <label class="form-check-label" for="role_@role">@role</label>
+                            </div>
+                        }
                     </div>
                     <div class="form-group form-check">
                         <input asp-for="IsActive" class="form-check-input" />

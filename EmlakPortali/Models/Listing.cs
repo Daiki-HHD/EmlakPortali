@@ -19,7 +19,26 @@ namespace EmlakPortali.Models
         public int? Floor { get; set; }            // ? = boş bırakılabilir (arsada kat olmaz)
         public int? BuildingAge { get; set; }
         public string District { get; set; }       // İlçe / semt
-        public string PhotoUrl { get; set; }       // wwwroot/listingPhotos içindeki dosya adı
+        public string PhotoUrl { get; set; }       // kapak fotoğrafı (listelerde bu gösteriliyor)
+        public List<ListingPhoto> Photos { get; set; } = new();   // ilanın bütün fotoğrafları
+
+        // İlan detayında gösterdiğim ek bilgiler (emlak sitelerindeki alanlara bakarak ekledim)
+        public int? NetSquareMeter { get; set; }   // SquareMeter brüt, bu net
+        public int? BathroomCount { get; set; }
+        public int? FloorCount { get; set; }       // binadaki toplam kat
+        public string Heating { get; set; }        // ısıtma tipi
+        public bool IsFurnished { get; set; }      // eşyalı mı
+        public bool InSite { get; set; }           // site içerisinde mi
+        public bool HasBalcony { get; set; }
+        public bool HasParking { get; set; }
+        public bool HasElevator { get; set; }
+        public bool IsCreditEligible { get; set; } // krediye uygun mu
+        [Precision(18, 0)]
+        public decimal? Dues { get; set; }         // aidat
+        public string DeedStatus { get; set; }     // tapu durumu
+        public string UsageStatus { get; set; }    // boş, kiracılı, mülk sahibi
+        public string FromWhom { get; set; }       // Sahibinden / Emlak Ofisinden
+        public int ViewCount { get; set; }         // görüntülenme sayısı
 
         // İlişkiler (Foreign Key):
         // CategoryId veritabanındaki sütun, Category ise kodda ilan.Category.Name yazabilmem için (navigation property)
@@ -29,7 +48,7 @@ namespace EmlakPortali.Models
         public int CityId { get; set; }
         public City City { get; set; }
 
-        public int UserId { get; set; }            // ilanı veren üye
-        public User User { get; set; }
+        public string UserId { get; set; }         // ilanı veren üye
+        public AppUser User { get; set; }
     }
 }

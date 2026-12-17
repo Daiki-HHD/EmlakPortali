@@ -1,31 +1,40 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Models
 {
     // Veritabanının koddaki karşılığı. Code-First olduğu için tabloları buradaki DbSet'lerden EF Core oluşturuyor.
-    // Her DbSet bir tablo demek.
-    public class AppDbContext : DbContext
+    // IdentityDbContext'ten miras aldığım için kullanıcı ve rol tabloları (AspNet...) da otomatik geliyor.
+    public class AppDbContext : IdentityDbContext<AppUser, AppRole, string>
     {
         public DbSet<Listing> Listings { get; set; }
+        public DbSet<ListingPhoto> ListingPhotos { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<City> Cities { get; set; }
-        public DbSet<User> Users { get; set; }
+        public DbSet<Favorite> Favorites { get; set; }
+        public DbSet<Message> Messages { get; set; }
 
-        // Bağlantı ayarları Program.cs'teki AddDbContext'ten geliyor
         public AppDbContext(DbContextOptions options) : base(options)
         {
         }
 
-        // Tablolar oluşturulurken ek ayarları burada yapıyorum
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            base.OnModelCreating(modelBuilder);   // Identity tablolarının ayarları
+
             // Restrict: ilanı olan kategori, il veya üye silinemez.
-            // Varsayılan Cascade olsaydı kategori silinince ona ait bütün ilanlar da silinirdi.
             modelBuilder.Entity<Listing>().HasOne(x => x.Category).WithMany().OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Listing>().HasOne(x => x.City).WithMany().OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Listing>().HasOne(x => x.User).WithMany().OnDelete(DeleteBehavior.Restrict);
 
-            // Başlangıç verileri (kategoriler ve iller), SeedData.cs içinde
+            // Aynı üye aynı ilanı iki kere favoriye ekleyemesin
+            modelBuilder.Entity<Favorite>().HasIndex(x => new { x.UserId, x.ListingId }).IsUnique();
+
+            // Mesajda iki tane üye ilişkisi olduğu için SQL Server cascade'e izin vermiyor,
+            // üye silinirken mesajlarını UserController'da ben siliyorum
+            modelBuilder.Entity<Message>().HasOne(x => x.Sender).WithMany().OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Message>().HasOne(x => x.Receiver).WithMany().OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Seed();
         }
     }

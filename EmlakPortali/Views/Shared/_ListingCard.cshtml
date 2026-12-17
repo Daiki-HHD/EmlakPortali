@@ -1,0 +1,19 @@
+@model Listing
+@* İlan kartı: ana sayfa, arama, favoriler ve benzer ilanlarda aynı kartı kullanıyorum *@
+<div class="card h-100 shadow-sm">
+    <div class="position-relative">
+        <img src="~/listingPhotos/@Model.PhotoUrl" class="card-img-top listing-photo" alt="@Model.Title" />
+        @if (Model.Photos.Count > 1)
+        {
+            <span class="badge badge-dark photo-count"><i class="fas fa-camera"></i> @Model.Photos.Count</span>
+        }
+    </div>
+    <div class="card-body p-3">
+        <span class="badge @(Model.ListingType == "Satılık" ? "badge-primary" : "badge-info")">@Model.ListingType</span>
+        <span class="badge badge-light">@Model.Category?.Name</span>
+        <div class="h5 text-primary font-weight-bold mt-2 mb-1">@Model.Price.ToString("N0") ₺</div>
+        <a asp-controller="Home" asp-action="Detail" asp-route-id="@Model.Id" class="stretched-link text-gray-800 font-weight-bold">@Model.Title</a>
+        <div class="small text-muted mt-1"><i class="fas fa-map-marker-alt"></i> @Model.City?.Name / @Model.District</div>
+        <div class="small text-muted">@Model.SquareMeter m² @(string.IsNullOrEmpty(Model.RoomCount) ? "" : "· " + Model.RoomCount) · @Model.Created.ToString("dd.MM.yyyy")</div>
+    </div>
+</div>

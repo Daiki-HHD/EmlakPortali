@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using EmlakPortali.Helpers;
+using EmlakPortali.Models;
 
 namespace EmlakPortali.ViewModels
 {
@@ -53,14 +54,62 @@ namespace EmlakPortali.ViewModels
         [Required(ErrorMessage = "İl Seçiniz!")]
         public int CityId { get; set; }
 
-        // Formdan yüklenen dosya. Tabloda yok, sadece formda var. Bu yüzden ViewModel kullanıyorum.
-        // [ImageFile] benim yazdığım kontrol (Helpers/FileHelper.cs): sadece resim, en fazla 5 MB
-        [Display(Name = "Fotoğraf")]
+        [Display(Name = "Net m²")]
+        [Range(1, 1000000, ErrorMessage = "Geçerli bir metrekare giriniz!")]
+        public int? NetSquareMeter { get; set; }
+
+        [Display(Name = "Banyo Sayısı")]
+        [Range(0, 20, ErrorMessage = "Geçerli bir sayı giriniz!")]
+        public int? BathroomCount { get; set; }
+
+        [Display(Name = "Binanın Kat Sayısı")]
+        [Range(1, 200, ErrorMessage = "Geçerli bir sayı giriniz!")]
+        public int? FloorCount { get; set; }
+
+        [Display(Name = "Isıtma")]
+        public string Heating { get; set; }
+
+        [Display(Name = "Eşyalı")]
+        public bool IsFurnished { get; set; }
+
+        [Display(Name = "Site İçerisinde")]
+        public bool InSite { get; set; }
+
+        [Display(Name = "Balkon")]
+        public bool HasBalcony { get; set; }
+
+        [Display(Name = "Otopark")]
+        public bool HasParking { get; set; }
+
+        [Display(Name = "Asansör")]
+        public bool HasElevator { get; set; }
+
+        [Display(Name = "Krediye Uygun")]
+        public bool IsCreditEligible { get; set; }
+
+        [Display(Name = "Aidat (₺)")]
+        [Range(0, 1000000, ErrorMessage = "Geçerli bir aidat giriniz!")]
+        public decimal? Dues { get; set; }
+
+        [Display(Name = "Tapu Durumu")]
+        public string DeedStatus { get; set; }
+
+        [Display(Name = "Kullanım Durumu")]
+        public string UsageStatus { get; set; }
+
+        [Display(Name = "Kimden")]
+        public string FromWhom { get; set; }
+
+        // Formdan yüklenen dosyalar. Tabloda yok, sadece formda var. En fazla 40 fotoğraf.
+        // [ImageFile] benim yazdığım kontrol (Helpers/FileHelper.cs): sadece resim, her biri en fazla 5 MB
+        [Display(Name = "Fotoğraflar (en fazla 40)")]
         [ImageFile]
-        public IFormFile PhotoFile { get; set; }
+        public List<IFormFile> PhotoFiles { get; set; }
 
         public string PhotoUrl { get; set; }
-        public int UserId { get; set; }
+        public List<ListingPhoto> Photos { get; set; } = new();   // kayıtlı fotoğraflar
+        public string UserId { get; set; }
+        public int ViewCount { get; set; }
 
         // Listede göstermek için. AutoMapper isimden anlayıp Category.Name değerini CategoryName'e kendisi yazıyor.
         // City.Name -> CityName, User.FullName -> UserFullName de aynı şekilde.

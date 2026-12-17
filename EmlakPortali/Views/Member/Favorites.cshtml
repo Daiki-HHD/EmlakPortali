@@ -1,0 +1,15 @@
+@model List<Listing>
+@{
+    ViewData["Title"] = "Favorilerim";
+}
+<h1 class="h4 mb-3">Favorilerim</h1>
+<div class="row">
+    @foreach (var item in Model)
+    {
+        <div class="col-md-3 mb-4"><partial name="_ListingCard" model="item" /></div>
+    }
+    @if (!Model.Any())
+    {
+        <p class="col-12 text-muted">Henüz favori ilanınız yok.</p>
+    }
+</div>

@@ -1,0 +1,27 @@
+@model ListingModel
+@* Fotoğraf yükleme (en fazla 40). Büyük fotoğrafları tarayıcıda küçültüp gönderiyorum, yükleme hızlı oluyor. *@
+<div class="form-group">
+    <label for="PhotoFiles">Fotoğraflar (en fazla @ListingPhoto.MaxPerListing)</label>
+
+    @if (Model.Photos.Any())
+    {
+        <div class="d-flex flex-wrap mb-2" id="savedPhotos">
+            @foreach (var photo in Model.Photos.OrderBy(x => x.Id))
+            {
+                <div class="photo-tile mr-2 mb-2 text-center">
+                    <img src="~/listingPhotos/@photo.FileName" class="rounded border" data-file="@photo.FileName" alt="" />
+                    <span class="badge badge-primary cover-badge @(photo.FileName == Model.PhotoUrl ? "" : "d-none")">Kapak</span>
+                    <div>
+                        <button type="button" class="btn btn-link btn-sm p-0 mr-2 btnCover" data-id="@photo.Id">Kapak yap</button>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-danger btnRemovePhoto" data-id="@photo.Id">Sil</button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <input type="file" id="PhotoFiles" name="PhotoFiles" class="form-control-file" accept=".jpg,.jpeg,.png,.webp" multiple />
+    <small class="form-text text-muted" id="photoInfo">Bir seferde birden fazla fotoğraf seçebilirsiniz.</small>
+    <span class="text-danger" asp-validation-for="PhotoFiles"></span>
+    <div class="d-flex flex-wrap mt-2" id="preview"></div>
+</div>

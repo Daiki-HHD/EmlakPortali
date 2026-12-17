@@ -1,0 +1,51 @@
+@* Rol yönetimi: roller ve her roldeki kullanıcı sayısı *@
+@model Dictionary<string, int>
+@{
+    ViewData["Title"] = "Roller";
+}
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow">
+            <div class="card-header"><h3 class="h5 mb-0 text-primary">Roller</h3></div>
+            <div class="card-body">
+                <table class="table table-hover">
+                    <thead><tr><th>Rol</th><th>Kullanıcı Sayısı</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var role in Model)
+                        {
+                            <tr>
+                                <td>@role.Key</td>
+                                <td>@role.Value</td>
+                                <td class="text-right">
+                                    @if (AppRole.SystemRoles.Contains(role.Key))
+                                    {
+                                        <span class="badge badge-secondary">Sistem rolü</span>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="Delete" method="post" onsubmit="return confirm('Rol silinsin mi?')">
+                                            <input type="hidden" name="name" value="@role.Key" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <p class="small text-muted mb-0">Kullanıcıya rol vermek için Kullanıcılar &gt; Düzenle sayfasını kullanın.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow">
+            <div class="card-header"><h3 class="h5 mb-0 text-primary">Rol Ekle</h3></div>
+            <div class="card-body">
+                <form asp-action="Add" method="post">
+                    <div class="form-group"><label for="name">Rol Adı</label><input name="name" id="name" class="form-control" required /></div>
+                    <button type="submit" class="btn btn-primary btn-sm">Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

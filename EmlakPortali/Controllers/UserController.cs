@@ -8,34 +8,45 @@ using EmlakPortali.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace EmlakPortali.Controllers
 {
     // Kullanıcı yönetimi (sadece Admin). Kullanıcı ekleme, rol verme, pasif yapma, silme.
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = AppRole.Admin)]
     public class UserController : Controller
     {
-        private readonly UserRepository _userRepository;
+        private readonly UserManager<AppUser> _userManager;
+        private readonly RoleManager<AppRole> _roleManager;
         private readonly ListingRepository _listingRepository;
+        private readonly MessageRepository _messageRepository;
         private readonly IMapper _mapper;
         private readonly INotyfService _notyf;
         private readonly IWebHostEnvironment _env;
-        private readonly PasswordHasher<User> _hasher = new();
 
-        public UserController(UserRepository userRepository, ListingRepository listingRepository, IMapper mapper, INotyfService notyf, IWebHostEnvironment env)
+        public UserController(UserManager<AppUser> userManager, RoleManager<AppRole> roleManager, ListingRepository listingRepository,
+            MessageRepository messageRepository, IMapper mapper, INotyfService notyf, IWebHostEnvironment env)
         {
-            _userRepository = userRepository;
+            _userManager = userManager;
+            _roleManager = roleManager;
             _listingRepository = listingRepository;
+            _messageRepository = messageRepository;
             _mapper = mapper;
             _notyf = notyf;
             _env = env;
         }
 
-        // UserModel'de parola alanı olmadığı için listede parola hash'leri sayfaya gitmiyor
         public async Task<IActionResult> Index()
         {
-            var users = await _userRepository.GetAllAsync();
-            return View(_mapper.Map<List<UserModel>>(users));
+            var users = await _userManager.Users.OrderBy(x => x.FullName).ToListAsync();
+            var models = new List<UserModel>();
+            foreach (var user in users)
+            {
+                var model = _mapper.Map<UserModel>(user);
+                model.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+                models.Add(model);
+            }
+            return View(models);
         }
 
         public IActionResult Add()
@@ -49,78 +60,86 @@ namespace EmlakPortali.Controllers
         {
             if (!ModelState.IsValid) return View(model);
 
-            if (_userRepository.Where(s => s.UserName == model.UserName).Any())
-            {
-                _notyf.Error("Girilen Kullanıcı Adı Kayıtlıdır!");
-                return View(model);
-            }
-            if (_userRepository.Where(s => s.Email == model.Email).Any())
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
-                return View(model);
-            }
-
-            var user = new User
+            var user = new AppUser
             {
                 FullName = model.FullName,
                 UserName = model.UserName,
                 Email = model.Email,
-                Phone = model.Phone,
-                Role = "Uye",   // yeni kullanıcı üye olarak eklenir, gerekirse Düzenle'den Admin yapılır
+                PhoneNumber = model.Phone,
+                PhotoUrl = "no-img.png",
                 IsActive = true,
                 Created = DateTime.Now,
-                Updated = DateTime.Now,
-                PhotoUrl = model.PhotoFile == null ? "no-img.png" : await FileHelper.SaveAsync(model.PhotoFile, _env.WebRootPath, "userPhotos")
+                Updated = DateTime.Now
             };
-            user.Password = _hasher.HashPassword(user, model.Password);
-            await _userRepository.AddAsync(user);
-
+            var result = await _userManager.CreateAsync(user, model.Password);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors) ModelState.AddModelError("", error.Description);
+                return View(model);
+            }
+            await _userManager.AddToRoleAsync(user, AppRole.Uye);   // rolleri Düzenle sayfasından değiştirilebilir
+            if (model.PhotoFile != null)
+            {
+                user.PhotoUrl = await FileHelper.SaveAsync(model.PhotoFile, _env.WebRootPath, "userPhotos");
+                await _userManager.UpdateAsync(user);
+            }
             _notyf.Success("Üye Kaydı Yapılmıştır.");
             return RedirectToAction("Index");
         }
 
-        public async Task<IActionResult> Update(int id)
+        public async Task<IActionResult> Update(string id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(id);
             if (user == null) return NotFound();
-            return View(_mapper.Map<UserModel>(user));
+            var model = _mapper.Map<UserModel>(user);
+            model.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+            await LoadRolesAsync();
+            return View(model);
         }
 
         [HttpPost]
         public async Task<IActionResult> Update(UserModel model)
         {
+            var user = await _userManager.FindByIdAsync(model.Id);
+            if (user == null) return NotFound();
+            model.PhotoUrl = user.PhotoUrl;
+            model.UserName = user.UserName;
+            await LoadRolesAsync();
             if (!ModelState.IsValid) return View(model);
 
-            var user = await _userRepository.GetByIdAsync(model.Id);
-            if (user == null) return NotFound();
-
-            // Son aktif yöneticiyi üyeye düşürmeye veya pasif yapmaya izin vermiyorum,
-            // yoksa sistemde paneli yönetecek kimse kalmaz
-            if ((model.Role != "Admin" || !model.IsActive) && IsLastAdmin(user))
+            // Son aktif yöneticinin yetkisini almaya veya pasif yapmaya izin vermiyorum
+            if ((!model.Roles.Contains(AppRole.Admin) || !model.IsActive) && await IsLastAdminAsync(user))
             {
                 _notyf.Error("Sistemde En Az Bir Adet Aktif Yönetici Olması Gerekir!");
-                return View(model);
-            }
-            if (_userRepository.Where(s => s.Email == model.Email && s.Id != model.Id).Any())
-            {
-                _notyf.Error("Girilen E-Posta Adresi Kayıtlıdır!");
                 return View(model);
             }
 
             user.FullName = model.FullName;
             user.Email = model.Email;
-            user.Phone = model.Phone;
-            user.Role = model.Role;
+            user.PhoneNumber = model.PhoneNumber;
             user.IsActive = model.IsActive;
             user.Updated = DateTime.Now;
-            await _userRepository.UpdateAsync(user);
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors) ModelState.AddModelError("", error.Description);
+                return View(model);
+            }
+
+            // Rol ataması: işareti kaldırılanları siliyorum, yeni işaretlenenleri ekliyorum
+            var current = await _userManager.GetRolesAsync(user);
+            await _userManager.RemoveFromRolesAsync(user, current.Except(model.Roles));
+            await _userManager.AddToRolesAsync(user, model.Roles.Except(current));
+            // Güvenlik damgasını değiştirince kullanıcının açık oturumu düşüyor, yeni yetkiler hemen geçerli oluyor
+            if (user.Id != User.FindFirstValue(ClaimTypes.NameIdentifier)) await _userManager.UpdateSecurityStampAsync(user);
+
             _notyf.Success("Kullanıcı Güncellendi");
             return RedirectToAction("Index");
         }
 
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(string id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userManager.FindByIdAsync(id);
             if (user == null) return NotFound();
             return View(_mapper.Map<UserModel>(user));
         }
@@ -128,19 +147,16 @@ namespace EmlakPortali.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(UserModel model)
         {
-            var user = await _userRepository.GetByIdAsync(model.Id);
+            var user = await _userManager.FindByIdAsync(model.Id);
             if (user == null) return NotFound();
 
-            // Silinemeyecek durumlar:
-            // 1. Yönetici kendi hesabını silemez
-            // 2. Son aktif yönetici silinemez
-            // 3. İlanı olan üye silinemez (ilanlar sahipsiz kalmasın), onun yerine pasif yapılabilir
+            // Silinemeyecek durumlar: kendi hesabı, son aktif yönetici, ilanı olan üye
             string error = null;
-            if (user.Id == int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            if (user.Id == User.FindFirstValue(ClaimTypes.NameIdentifier))
                 error = "Kendi hesabınızı silemezsiniz!";
-            else if (IsLastAdmin(user))
+            else if (await IsLastAdminAsync(user))
                 error = "Sistemde En Az Bir Adet Aktif Yönetici Olması Gerekir!";
-            else if (_listingRepository.Where(x => x.UserId == user.Id).Any())
+            else if (await _listingRepository.Where(x => x.UserId == user.Id).AnyAsync())
                 error = "Bu üyenin ilanları bulunduğu için silinemez! Pasif yapabilirsiniz.";
 
             if (error != null)
@@ -149,16 +165,23 @@ namespace EmlakPortali.Controllers
                 return RedirectToAction("Index");
             }
 
-            await _userRepository.DeleteAsync(user.Id);
+            await _messageRepository.Where(x => x.SenderId == user.Id || x.ReceiverId == user.Id).ExecuteDeleteAsync();
+            await _userManager.DeleteAsync(user);
+            FileHelper.Delete(_env.WebRootPath, "userPhotos", user.PhotoUrl);
             _notyf.Success("Kullanıcı Silindi");
             return RedirectToAction("Index");
         }
 
-        // Bu kullanıcı sistemdeki tek aktif yönetici mi?
-        private bool IsLastAdmin(User user)
+        private async Task LoadRolesAsync()
         {
-            return user.Role == "Admin" && user.IsActive
-                && _userRepository.Where(s => s.Role == "Admin" && s.IsActive).Count() < 2;
+            ViewBag.Roles = await _roleManager.Roles.Select(x => x.Name).OrderBy(x => x).ToListAsync();
+        }
+
+        // Bu kullanıcı sistemdeki tek aktif yönetici mi?
+        private async Task<bool> IsLastAdminAsync(AppUser user)
+        {
+            if (!user.IsActive || !await _userManager.IsInRoleAsync(user, AppRole.Admin)) return false;
+            return (await _userManager.GetUsersInRoleAsync(AppRole.Admin)).Count(x => x.IsActive) < 2;
         }
     }
 }

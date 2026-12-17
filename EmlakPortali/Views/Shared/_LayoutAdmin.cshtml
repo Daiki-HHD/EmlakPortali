@@ -1,3 +1,5 @@
+@* Menüdeki sayaç ilk açılışta da dolu gelsin *@
+@inject AppDbContext Db
 @* Yönetim paneli şablonu (SB Admin 2 temasından uyarladım, Bootstrap 4 kullanıyor).
    Sol menü, üst bar ve alt kısım burada. Her sayfanın kendi içeriği aşağıdaki @RenderBody() yerine geliyor. *@
 <!DOCTYPE html>
@@ -11,6 +13,7 @@
     <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
     <link href="https://fonts.googleapis.com/css?family=Nunito:300,400,600,700,800" rel="stylesheet">
     <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet">
+    <link href="~/css/site.css" rel="stylesheet" asp-append-version="true">
 </head>
 
 <body id="page-top">
@@ -39,7 +42,9 @@
             <li class="nav-item">
                 <a class="nav-link" asp-controller="Listing" asp-action="Index">
                     <i class="fas fa-fw fa-home"></i>
-                    <span>@(User.IsInRole("Admin") ? "İlanlar" : "İlanlarım")</span>
+                    <span>İlanlar</span>
+                    @{ var pending = Db.Listings.Count(x => !x.IsActive); }
+                    <span class="badge badge-warning ml-1" id="pendingCount">@(pending == 0 ? "" : pending.ToString())</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -51,7 +56,7 @@
 
             @* Bu menüler sadece yöneticiye görünüyor. Sadece gizlemek yetmez, controller'larda da
                [Authorize(Roles = "Admin")] var, üye adresi elle yazsa bile giremiyor. *@
-            @if (User.IsInRole("Admin"))
+            @if (User.IsInRole(AppRole.Admin))
             {
                 <hr class="sidebar-divider">
                 <div class="sidebar-heading">Yönetim</div>
@@ -74,6 +79,12 @@
                         <span>Kullanıcılar</span>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-controller="Role" asp-action="Index">
+                        <i class="fas fa-fw fa-user-shield"></i>
+                        <span>Roller</span>
+                    </a>
+                </li>
             }
 
             <hr class="sidebar-divider d-none d-md-block">
@@ -92,6 +103,7 @@
                         <i class="fa fa-bars"></i>
                     </button>
 
+                    <a class="btn btn-sm btn-outline-primary" asp-controller="Home" asp-action="Index"><i class="fas fa-globe"></i> Siteyi Gör</a>
                     <ul class="navbar-nav ml-auto">
                         <div class="topbar-divider d-none d-sm-block"></div>
                         <li class="nav-item dropdown no-arrow">
@@ -103,13 +115,16 @@
                                 }
                                 else
                                 {
-                                    <span class="badge badge-info mr-2">Üye</span>
+                                    <span class="badge badge-info mr-2">Moderatör</span>
                                 }
                                 @* Ad ve fotoğraf, girişte cookie'ye yazdığım claim'lerden okunuyor *@
-                                <span class="mr-2 d-none d-lg-inline text-gray-600 small">@User.Identity.Name</span>
+                                <span class="mr-2 d-none d-lg-inline text-gray-600 small">@User.FindFirst("FullName")?.Value</span>
                                 <img class="img-profile rounded-circle" src="~/userPhotos/@User.FindFirst("PhotoUrl")?.Value" alt="">
                             </a>
                             <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in" aria-labelledby="userDropdown">
+                                <a class="dropdown-item" asp-controller="Member" asp-action="Profile">
+                                    <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i> Profilim
+                                </a>
                                 <a class="dropdown-item" href="#" data-toggle="modal" data-target="#logoutModal">
                                     <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>
                                     Oturumu Kapat
@@ -171,6 +186,7 @@
         $.ajaxSetup({ headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').first().val() } });
     </script>
     @* Sayfaya özel JavaScript kodları (@section Scripts { }) buraya ekleniyor *@
+    <partial name="_SignalR" />
     @await RenderSectionAsync("Scripts", required: false)
     @* Controller'da _notify.Success(...) ile verdiğim bildirimleri gösteriyor *@
     @await Component.InvokeAsync("Notyf")

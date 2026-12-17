@@ -19,7 +19,7 @@ namespace EmlakPortali.Mapping
             // başkası adına ilan verebilir ya da kendini Admin yapabilirdi.
             // Bu yüzden kaydederken alanları controller içinde tek tek atıyorum.
             CreateMap<Listing, ListingModel>();
-            CreateMap<User, UserModel>();
+            CreateMap<AppUser, UserModel>();
         }
     }
 }

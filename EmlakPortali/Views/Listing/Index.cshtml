@@ -2,8 +2,9 @@
    Yönetici bütün ilanları ve ilan sahibini görüyor, üye sadece kendi ilanlarını görüyor. *@
 @model List<ListingModel>
 @{
-    var isAdmin = User.IsInRole("Admin");
-    ViewData["Title"] = isAdmin ? "İlanlar" : "İlanlarım";
+    var isStaff = User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.Moderator);
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    ViewData["Title"] = isStaff ? "İlanlar" : "İlanlarım";
 }
 
 <div class="card shadow">
@@ -21,7 +22,7 @@
                         <th>Konum</th>
                         <th>m² / Oda</th>
                         <th class="text-right">Fiyat</th>
-                        @if (isAdmin)
+                        @if (isStaff)
                         {
                             <th>İlan Sahibi</th>
                         }
@@ -34,7 +35,7 @@
                     {
                         <tr>
                             <td><img src="~/listingPhotos/@item.PhotoUrl" class="rounded" style="width:80px;height:60px;object-fit:cover" alt="" /></td>
-                            <td>@item.Title</td>
+                            <td><a asp-controller="Home" asp-action="Detail" asp-route-id="@item.Id">@item.Title</a></td>
                             <td>
                                 <span class="badge @(item.ListingType == "Satılık" ? "badge-primary" : "badge-info")">@item.ListingType</span>
                             </td>
@@ -42,12 +43,12 @@
                             <td>@item.CityName / @item.District</td>
                             <td>@item.SquareMeter m² / @item.RoomCount</td>
                             <td class="text-right text-nowrap">@item.Price.ToString("N0") ₺</td>
-                            @if (isAdmin)
+                            @if (isStaff)
                             {
                                 <td>@item.UserFullName</td>
                             }
                             <td>
-                                @if (isAdmin)
+                                @if (isStaff)
                                 {
                                     @* AJAX: tıklayınca sayfa yenilenmeden yayına alınır / kaldırılır.
                                        data-id ile ilanın Id'sini düğmeye koyuyorum, JavaScript oradan okuyor. *@
@@ -65,8 +66,11 @@
                                 }
                             </td>
                             <td class="text-nowrap">
-                                <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
-                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                                @if (User.IsInRole(AppRole.Admin) || item.UserId == userId)
+                                {
+                                    <a asp-action="Update" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                                }
                             </td>
                         </tr>
                     }

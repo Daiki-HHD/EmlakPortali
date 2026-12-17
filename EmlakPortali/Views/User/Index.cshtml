@@ -30,15 +30,11 @@
                             <td>@item.FullName</td>
                             <td>@item.UserName</td>
                             <td>@item.Email</td>
-                            <td>@item.Phone</td>
+                            <td>@item.PhoneNumber</td>
                             <td>
-                                @if (item.Role == "Admin")
+                                @foreach (var role in item.Roles)
                                 {
-                                    <span class="badge badge-success">Yönetici</span>
-                                }
-                                else
-                                {
-                                    <span class="badge badge-info">Üye</span>
+                                    <span class="badge @(role == "Admin" ? "badge-success" : "badge-info") mr-1">@role</span>
                                 }
                             </td>
                             <td>

@@ -1,0 +1,4 @@
+@* İlan sayfaları yönetici/moderatör için panel şablonunda, üye için genel site şablonunda açılıyor *@
+@{
+    Layout = User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.Moderator) ? "_LayoutAdmin" : "_Layout";
+}

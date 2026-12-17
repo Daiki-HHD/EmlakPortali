@@ -9,7 +9,7 @@
 <div class="text-center">
     <h1 class="h4 text-gray-900 mb-4">Üye Girişi</h1>
 </div>
-<form class="user" asp-action="Login" method="post">
+<form class="user" asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" method="post">
     <div class="form-group">
         <input class="form-control form-control-user" asp-for="UserName" placeholder="Kullanıcı Adı">
         <span class="text-danger small" asp-validation-for="UserName"></span>
@@ -28,5 +28,6 @@
 </form>
 <hr>
 <div class="text-center">
-    <a class="small" asp-action="Register">Hesabınız yok mu? Üye Olun</a>
+    <a class="small" asp-action="Register">Hesabınız yok mu? Üye Olun</a><br />
+    <a class="small" asp-action="Index">Ana sayfaya dön</a>
 </div>

@@ -1,0 +1,111 @@
+@* Arama sayfası: solda filtreler, sağda sonuçlar, altta sayfalama *@
+@model SearchModel
+@{
+    ViewData["Title"] = "İlanlar";
+    // Sayfa linklerinde mevcut filtreler kaybolmasın diye adres satırındaki parametreleri kopyalıyorum
+    var route = Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString());
+}
+
+<div class="row">
+    <div class="col-lg-3 mb-4">
+        <form method="get" asp-action="Search" class="card shadow-sm">
+            <div class="card-header font-weight-bold">Filtrele</div>
+            <div class="card-body">
+                <div class="form-group">
+                    <input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Arama kelimesi" aria-label="Arama kelimesi" />
+                </div>
+                <div class="form-group">
+                    <select name="listingType" class="form-control form-control-sm" aria-label="İlan tipi">
+                        <option value="">Satılık / Kiralık</option>
+                        <option selected="@(Model.ListingType == "Satılık")">Satılık</option>
+                        <option selected="@(Model.ListingType == "Kiralık")">Kiralık</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <select name="categoryId" class="form-control form-control-sm" aria-label="Kategori">
+                        <option value="">Tüm Kategoriler</option>
+                        @foreach (var c in (List<Category>)ViewBag.Categories)
+                        {
+                            <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <select name="cityId" class="form-control form-control-sm" aria-label="İl">
+                        <option value="">Tüm İller</option>
+                        @foreach (var c in (List<City>)ViewBag.Cities)
+                        {
+                            <option value="@c.Id" selected="@(Model.CityId == c.Id)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <label class="small mb-1">Fiyat (₺)</label>
+                <div class="form-row form-group">
+                    <div class="col"><input name="minPrice" type="number" min="0" value="@Model.MinPrice" class="form-control form-control-sm" placeholder="En az" /></div>
+                    <div class="col"><input name="maxPrice" type="number" min="0" value="@Model.MaxPrice" class="form-control form-control-sm" placeholder="En çok" /></div>
+                </div>
+                <label class="small mb-1">m²</label>
+                <div class="form-row form-group">
+                    <div class="col"><input name="minSquareMeter" type="number" min="0" value="@Model.MinSquareMeter" class="form-control form-control-sm" placeholder="En az" /></div>
+                    <div class="col"><input name="maxSquareMeter" type="number" min="0" value="@Model.MaxSquareMeter" class="form-control form-control-sm" placeholder="En çok" /></div>
+                </div>
+                <div class="form-group">
+                    <input name="roomCount" value="@Model.RoomCount" class="form-control form-control-sm" placeholder="Oda sayısı (örn. 3+1)" aria-label="Oda sayısı" />
+                </div>
+                <div class="form-check"><input type="checkbox" class="form-check-input" name="isFurnished" id="isFurnished" value="true" checked="@Model.IsFurnished" /><label class="form-check-label small" for="isFurnished">Eşyalı</label></div>
+                <div class="form-check"><input type="checkbox" class="form-check-input" name="inSite" id="inSite" value="true" checked="@Model.InSite" /><label class="form-check-label small" for="inSite">Site içerisinde</label></div>
+                <div class="form-check mb-3"><input type="checkbox" class="form-check-input" name="isCreditEligible" id="isCredit" value="true" checked="@Model.IsCreditEligible" /><label class="form-check-label small" for="isCredit">Krediye uygun</label></div>
+                <input type="hidden" name="sort" value="@Model.Sort" />
+                <button type="submit" class="btn btn-primary btn-sm btn-block">Ara</button>
+                <a asp-action="Search" class="btn btn-link btn-sm btn-block">Temizle</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div><b>@Model.TotalCount</b> ilan bulundu</div>
+            <select id="sort" class="form-control form-control-sm w-auto" aria-label="Sıralama">
+                <option value="">En yeni</option>
+                <option value="price_asc" selected="@(Model.Sort == "price_asc")">Fiyat (düşükten)</option>
+                <option value="price_desc" selected="@(Model.Sort == "price_desc")">Fiyat (yüksekten)</option>
+                <option value="m2_asc" selected="@(Model.Sort == "m2_asc")">m² (küçükten)</option>
+                <option value="m2_desc" selected="@(Model.Sort == "m2_desc")">m² (büyükten)</option>
+            </select>
+        </div>
+        <div class="row">
+            @foreach (var item in Model.Results)
+            {
+                <div class="col-md-4 mb-4"><partial name="_ListingCard" model="item" /></div>
+            }
+            @if (!Model.Results.Any())
+            {
+                <p class="col-12 text-muted">Aramanıza uygun ilan bulunamadı.</p>
+            }
+        </div>
+        @if (Model.PageCount > 1)
+        {
+            <nav aria-label="Sayfalar">
+                <ul class="pagination flex-wrap">
+                    @for (var i = 1; i <= Model.PageCount; i++)
+                    {
+                        route["page"] = i.ToString();
+                        <li class="page-item @(i == Model.Page ? "active" : "")"><a class="page-link" asp-action="Search" asp-all-route-data="route">@i</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Sıralama değişince aynı filtrelerle sayfayı yeniden açıyorum
+        $("#sort").change(function () {
+            var url = new URL(location.href);
+            url.searchParams.set("sort", this.value);
+            url.searchParams.delete("page");
+            location.href = url;
+        });
+    </script>
+}

@@ -1,0 +1,30 @@
+@model List<Message>
+@{
+    ViewData["Title"] = "Konuşma";
+    var me = (string)ViewBag.UserId;
+    var other = (AppUser)ViewBag.Other;
+    var listing = Model[0].Listing;
+}
+<div class="card shadow-sm">
+    <div class="card-header">
+        <b>@other.FullName</b> ·
+        <a asp-controller="Home" asp-action="Detail" asp-route-id="@listing.Id">@listing.Title</a>
+    </div>
+    <div class="card-body">
+        @foreach (var message in Model)
+        {
+            var mine = message.SenderId == me;
+            <div class="d-flex mb-2 @(mine ? "justify-content-end" : "")">
+                <div class="bubble rounded px-3 py-2 @(mine ? "bg-primary text-white" : "bg-light border")">@message.Text<div class="small @(mine ? "text-white-50" : "text-muted")">@message.Created.ToString("dd.MM HH:mm")</div></div>
+            </div>
+        }
+    </div>
+    <div class="card-footer">
+        <form asp-action="Send" method="post" class="input-group">
+            <input type="hidden" name="listingId" value="@listing.Id" />
+            <input type="hidden" name="receiverId" value="@other.Id" />
+            <input name="text" class="form-control" maxlength="1000" required placeholder="Mesajınız" aria-label="Mesajınız" />
+            <div class="input-group-append"><button type="submit" class="btn btn-primary">Gönder</button></div>
+        </form>
+    </div>
+</div>

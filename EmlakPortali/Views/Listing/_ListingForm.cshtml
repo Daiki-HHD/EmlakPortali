@@ -70,24 +70,88 @@
     </div>
 </div>
 
+<div class="form-row">
+    <div class="form-group col-md-3">
+        <label asp-for="NetSquareMeter"></label>
+        <input asp-for="NetSquareMeter" type="number" min="1" class="form-control" />
+        <span class="text-danger" asp-validation-for="NetSquareMeter"></span>
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="BathroomCount"></label>
+        <input asp-for="BathroomCount" type="number" min="0" class="form-control" />
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="FloorCount"></label>
+        <input asp-for="FloorCount" type="number" min="1" class="form-control" />
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="Dues"></label>
+        <input asp-for="Dues" type="number" min="0" step="1" class="form-control" />
+    </div>
+</div>
+
+<div class="form-row">
+    <div class="form-group col-md-3">
+        <label asp-for="Heating"></label>
+        <select asp-for="Heating" class="form-control">
+            <option value="">Seçiniz</option>
+            <option>Doğalgaz (Kombi)</option>
+            <option>Merkezi</option>
+            <option>Yerden Isıtma</option>
+            <option>Klima</option>
+            <option>Soba</option>
+            <option>Yok</option>
+        </select>
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="DeedStatus"></label>
+        <select asp-for="DeedStatus" class="form-control">
+            <option value="">Seçiniz</option>
+            <option>Kat Mülkiyetli</option>
+            <option>Kat İrtifaklı</option>
+            <option>Arsa Tapulu</option>
+            <option>Hisseli Tapu</option>
+        </select>
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="UsageStatus"></label>
+        <select asp-for="UsageStatus" class="form-control">
+            <option value="">Seçiniz</option>
+            <option>Boş</option>
+            <option>Kiracılı</option>
+            <option>Mülk Sahibi Oturuyor</option>
+        </select>
+    </div>
+    <div class="form-group col-md-3">
+        <label asp-for="FromWhom"></label>
+        <select asp-for="FromWhom" class="form-control">
+            <option>Sahibinden</option>
+            <option>Emlak Ofisinden</option>
+            <option>Müteahhitten</option>
+        </select>
+    </div>
+</div>
+
+<div class="form-group">
+    @foreach (var field in new[] { "IsFurnished", "InSite", "HasBalcony", "HasParking", "HasElevator", "IsCreditEligible" })
+    {
+        <div class="form-check form-check-inline">
+            <input type="checkbox" class="form-check-input" name="@field" id="@field" value="true" checked="@((bool)typeof(ListingModel).GetProperty(field).GetValue(Model))" />
+            <label class="form-check-label" for="@field">@Html.DisplayName(field)</label>
+        </div>
+    }
+</div>
+
 <div class="form-group">
     <label asp-for="Description"></label>
     <textarea asp-for="Description" class="form-control" rows="5"></textarea>
     <span class="text-danger" asp-validation-for="Description"></span>
 </div>
 
-<div class="form-group">
-    <label asp-for="PhotoFile"></label>
-    @if (!string.IsNullOrEmpty(Model?.PhotoUrl))
-    {
-        <div class="mb-2"><img src="~/listingPhotos/@Model.PhotoUrl" class="img-thumbnail" style="max-height:150px" alt="" /></div>
-    }
-    <input asp-for="PhotoFile" class="form-control-file" accept="image/*" />
-    <span class="text-danger" asp-validation-for="PhotoFile"></span>
-</div>
+<partial name="_PhotoUpload" model="Model" />
 
 @* "Yayında" kutusunu sadece yönetici görüyor. Üye ilan verince yönetici onayı bekliyor. *@
-@if (User.IsInRole("Admin"))
+@if (User.IsInRole(AppRole.Admin))
 {
     <div class="form-group form-check">
         <input asp-for="IsActive" class="form-check-input" />

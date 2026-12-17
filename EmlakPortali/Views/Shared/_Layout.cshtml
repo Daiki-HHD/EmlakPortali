@@ -1,0 +1,81 @@
+@* Genel arayüzün şablonu (ziyaretçi ve üyeler). Bootstrap 4 kullanıyorum. *@
+@{
+    var isStaff = User.IsInRole(AppRole.Admin) || User.IsInRole(AppRole.Moderator);
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>@ViewData["Title"] - Emlak Portalı</title>
+    <link href="~/sbadmin/vendor/fontawesome-free/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css?family=Nunito:300,400,600,700,800" rel="stylesheet">
+    <link href="~/sbadmin/css/sb-admin-2.min.css" rel="stylesheet">
+    <link href="~/css/site.css" rel="stylesheet" asp-append-version="true">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+        <div class="container">
+            <a class="navbar-brand font-weight-bold" asp-controller="Home" asp-action="Index"><i class="fas fa-building"></i> Emlak Portalı</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#menu" aria-label="Menü">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="menu">
+                <ul class="navbar-nav mr-auto">
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Search" asp-route-listingType="Satılık">Satılık</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Search" asp-route-listingType="Kiralık">Kiralık</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Search">Tüm İlanlar</a></li>
+                </ul>
+                <ul class="navbar-nav align-items-lg-center">
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Member" asp-action="Favorites"><i class="fas fa-heart"></i> Favorilerim</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Member" asp-action="Messages"><i class="fas fa-envelope"></i> Mesajlar</a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown">
+                                <img src="~/userPhotos/@User.FindFirst("PhotoUrl")?.Value" class="rounded-circle mr-1" style="width:28px;height:28px;object-fit:cover" alt="" />
+                                @User.FindFirst("FullName")?.Value
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-right">
+                                <a class="dropdown-item" asp-controller="Listing" asp-action="Index">İlanlarım</a>
+                                <a class="dropdown-item" asp-controller="Member" asp-action="Profile">Profilim</a>
+                                <a class="dropdown-item" asp-controller="Member" asp-action="ChangePassword">Parola Değiştir</a>
+                                @if (isStaff)
+                                {
+                                    <a class="dropdown-item" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
+                                }
+                                <div class="dropdown-divider"></div>
+                                <form asp-controller="Home" asp-action="Logout" method="post">
+                                    <button type="submit" class="dropdown-item">Oturumu Kapat</button>
+                                </form>
+                            </div>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Login">Giriş Yap</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Register">Üye Ol</a></li>
+                    }
+                    <li class="nav-item ml-lg-2"><a class="btn btn-warning btn-sm font-weight-bold" asp-controller="Listing" asp-action="Add">Ücretsiz İlan Ver</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container" style="min-height:70vh">
+        @RenderBody()
+    </main>
+
+    <footer class="text-center text-muted small py-4">Copyright &copy; Emlak Portalı @DateTime.Now.Year</footer>
+
+    <script src="~/sbadmin/vendor/jquery/jquery.min.js"></script>
+    <script src="~/sbadmin/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // AJAX POST'larda CSRF token'ı header olarak gönderiyorum (token çıkış formundan geliyor)
+        $.ajaxSetup({ headers: { "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').first().val() } });
+    </script>
+    <partial name="_SignalR" />
+    @await RenderSectionAsync("Scripts", required: false)
+    @await Component.InvokeAsync("Notyf")
+</body>
+</html>

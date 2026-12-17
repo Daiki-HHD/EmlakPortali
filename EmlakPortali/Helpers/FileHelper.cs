@@ -18,6 +18,14 @@ namespace EmlakPortali.Helpers
             await file.CopyToAsync(stream);
             return fileName;
         }
+
+        // İlan silinince veya fotoğraf kaldırılınca dosyayı diskten de siliyorum
+        public static void Delete(string webRootPath, string folder, string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName) || fileName == "no-img.png") return;
+            var path = Path.Combine(webRootPath, folder, Path.GetFileName(fileName));
+            if (File.Exists(path)) File.Delete(path);
+        }
     }
 
     // Kendi yazdığım doğrulama attribute'u. ViewModel'de [ImageFile] diye kullanıyorum.
@@ -27,11 +35,20 @@ namespace EmlakPortali.Helpers
     {
         protected override ValidationResult IsValid(object value, ValidationContext validationContext)
         {
-            if (value is not IFormFile file) return ValidationResult.Success;   // dosya seçilmediyse sorun yok (zorunlu değil)
-            if (!FileHelper.ImageExtensions.Contains(Path.GetExtension(file.FileName).ToLowerInvariant()))
-                return new ValidationResult("Sadece jpg, png veya webp dosyası yükleyebilirsiniz!");
-            if (file.Length > 5 * 1024 * 1024)
-                return new ValidationResult("Dosya boyutu en fazla 5 MB olabilir!");
+            // Tek dosya da dosya listesi (çoklu fotoğraf) de olabilir. Seçilmediyse sorun yok.
+            var files = value switch
+            {
+                IFormFile single => new[] { single },
+                IEnumerable<IFormFile> many => many.ToArray(),
+                _ => Array.Empty<IFormFile>()
+            };
+            foreach (var file in files)
+            {
+                if (!FileHelper.ImageExtensions.Contains(Path.GetExtension(file.FileName).ToLowerInvariant()))
+                    return new ValidationResult("Sadece jpg, png veya webp dosyası yükleyebilirsiniz!");
+                if (file.Length > 5 * 1024 * 1024)
+                    return new ValidationResult("Her fotoğraf en fazla 5 MB olabilir!");
+            }
             return ValidationResult.Success;
         }
     }

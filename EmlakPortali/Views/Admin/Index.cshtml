@@ -6,7 +6,7 @@
 }
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Hoş geldiniz, @User.Identity.Name</h1>
+    <h1 class="h3 mb-0 text-gray-800">Hoş geldiniz, @User.FindFirst("FullName")?.Value</h1>
     <a asp-controller="Listing" asp-action="Add" class="btn btn-sm btn-primary shadow-sm">
         <i class="fas fa-plus fa-sm text-white-50"></i> Yeni İlan Ver
     </a>
@@ -69,6 +69,9 @@
         </div>
     }
 </div>
+
+@* SignalR ile canlı güncellenen sayaç *@
+<p class="text-muted"><i class="fas fa-circle text-success small"></i> Şu an sitede <b id="onlineCount">@ViewBag.OnlineCount</b> bağlantı var.</p>
 
 <div class="card shadow mb-4">
     <div class="card-header py-3">

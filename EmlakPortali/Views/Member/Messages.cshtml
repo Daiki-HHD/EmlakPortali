@@ -1,0 +1,28 @@
+@* Mesajlarım: her satır bir konuşma (ilan + karşı taraf) *@
+@model List<List<Message>>
+@{
+    ViewData["Title"] = "Mesajlar";
+    var me = (string)ViewBag.UserId;
+}
+<h1 class="h4 mb-3">Mesajlar</h1>
+<div class="list-group shadow-sm">
+    @foreach (var thread in Model)
+    {
+        var last = thread[0];
+        var otherId = last.SenderId == me ? last.ReceiverId : last.SenderId;
+        var other = last.SenderId == me ? last.Receiver : last.Sender;
+        var unread = thread.Count(x => x.ReceiverId == me && !x.IsRead);
+        <a class="list-group-item list-group-item-action" asp-action="Conversation" asp-route-listingId="@last.ListingId" asp-route-userId="@otherId">
+            <div class="d-flex justify-content-between">
+                <b>@other.FullName</b>
+                <small class="text-muted">@last.Created.ToString("dd.MM.yyyy HH:mm")</small>
+            </div>
+            <div class="small text-primary">@last.Listing.Title</div>
+            <div class="text-truncate">@last.Text @if (unread > 0) { <span class="badge badge-danger">@unread yeni</span> }</div>
+        </a>
+    }
+    @if (!Model.Any())
+    {
+        <div class="list-group-item text-muted">Henüz mesajınız yok.</div>
+    }
+</div>
